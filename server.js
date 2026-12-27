@@ -124,7 +124,7 @@ function update(R) {
   }));
   clearTimeout(R.botTimer);
   if ((R.phase === 'bid' || R.phase === 'play') && !human(R.seats[R.turn]))
-    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' ? (R.passes ? 1700 : 3000) : 1400);
+    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' ? (R.passes ? 1900 : 6000) : 1400);
 }
 
 function create(isPublic) {

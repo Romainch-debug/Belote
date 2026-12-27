@@ -75,10 +75,22 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 .t4{background:linear-gradient(140deg,#7a52b3,#33205a);display:flex;flex-direction:column;justify-content:center;gap:8px}
 .t4 input,.t4 button{position:relative;z-index:1;width:100%;padding:8px}
 @media(orientation:portrait){#accueil:not([hidden]){grid-template-columns:1fr}}
+.voile{position:fixed;inset:0;z-index:9;background:#081226f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:auto;padding:12px}
+#entree{z-index:19}#entree button{animation:pouls 1s infinite alternate;font-size:1.2rem}
+#boutique{justify-content:flex-start}
+#articles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;width:100%;max-width:720px}
+.article{background:#fff1;color:#fff;border:2px solid #f4c04e88;box-shadow:none;font-size:.8rem}
+.article span{display:grid;place-items:center;height:48px;border-radius:8px;margin-bottom:4px;font-size:2rem}
+.dos{background:repeating-linear-gradient(45deg,var(--d1,#b4212c) 0 5px,var(--d2,#7d121b) 5px 10px)}
+#table{background:radial-gradient(ellipse,var(--t1,#1f8a63),var(--t2,#0c4a39) 80%)}
+.tuile{animation:entre .5s backwards}.t2{animation-delay:.08s}.t3{animation-delay:.16s}.t4{animation-delay:.24s}
+@keyframes entre{from{opacity:0;transform:translateY(30px) scale(.9)}}
+@media(pointer:coarse) and (orientation:portrait){#tourne{display:flex!important;z-index:30}}
+@media(orientation:landscape) and (max-height:500px){main>h1{display:none}#monavatar{width:56px;height:56px;font-size:2rem}#fiche{padding:8px;font-size:.8rem}#fiche p{margin:4px}#fiche button{padding:6px 10px;margin:2px}}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
-<div id="tourne"><b>📱</b><p>Tournez votre téléphone pour jouer en paysage</p></div>
+<div id="tourne"><b>📱</b><p>Touchez l’écran pour jouer en paysage</p></div>
 <main>
 <h1>Le Dix de Der</h1>
 <section id="profil" class="panneau" hidden>
@@ -89,7 +101,7 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 <p>Il reste enregistré sur cet appareil.</p>
 </section>
 <section id="accueil" hidden>
-<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><button id="modifier">Modifier mon profil</button></div>
+<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="modifier">Modifier mon profil</button></div>
 <div id="choix">
 <button class="tuile" data-mode="bots" data-s="♠">🤖 Contre des bots<small>Une partie tout de suite</small></button>
 <button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie rapide<small>Contre des joueurs en ligne</small></button>
@@ -113,6 +125,9 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 </section>
 </main>
 <div id="banniere"></div>
+<div id="entree" class="voile"><div style="font-size:4rem">♠ ♥ ♦ ♣</div><h1>Le Dix de Der</h1><button>Toucher pour jouer</button></div>
+<div id="boutique" class="voile" hidden><h2 id="bsolde"></h2><div id="articles"></div><button id="fermer">Retour</button></div>
+<div id="recompense" class="voile" hidden><div class="panneau"><div style="font-size:3.5rem">🎁</div><h2 id="rtitre"></h2><h1 id="rgain"></h1><button id="continuer">Continuer</button></div></div>
 <script>
 const $ = id => document.getElementById(id);
 const COUL = ['♠','♥','♦','♣'], RANG = ['7','8','9','10','V','D','R','A'];
@@ -188,6 +203,8 @@ const AVATARS = ['🦊','🦁','🐺','🐻','🦉','🐸','🤠','👑'];
 let profil = null;
 try { profil = JSON.parse(localStorage.profil); } catch {}
 let choisi = profil ? profil.avatar : AVATARS[0];
+const completer = () => profil && (profil = { pieces: 0, xp: 0, achats: [], dos: 'Rouge', tapis: 'Vert', ...profil });
+completer();
 const sauver = () => { try { localStorage.profil = JSON.stringify(profil); } catch {} };
 function montrer(menu) {
   $('accueil').hidden = !menu; $('profil').hidden = menu;
@@ -196,6 +213,9 @@ function montrer(menu) {
   $('monavatar').textContent = profil.avatar;
   $('monnom').textContent = profil.nom;
   $('stats').textContent = `${profil.jouees} parties terminées, ${profil.gagnees} gagnées`;
+  habiller();
+  const jour = new Date().toDateString();
+  if (profil.jour !== jour) { profil.jour = jour; recompense('Bonus du jour', 100); }
 }
 AVATARS.forEach(a => {
   const b = document.createElement('button');
@@ -207,9 +227,60 @@ $('valider').onclick = () => {
   const nom = $('nom').value.trim();
   if (!nom) { $('nom').placeholder = 'Entrez un pseudo'; return $('nom').focus(); }
   profil = { jouees: 0, gagnees: 0, ...profil, nom, avatar: choisi };
+  completer();
   sauver(); montrer(true);
 };
 $('modifier').onclick = () => montrer(false);
+let finDonne = 0, minuteur;
+const BOUTIQUE = {
+  dos: { Rouge: [0, '#b4212c', '#7d121b'], Océan: [100, '#1d6fb8', '#0f4473'], Or: [300, '#e0a526', '#9a6b0c'], Nuit: [500, '#3b2a6b', '#160f33'] },
+  tapis: { Vert: [0, '#1f8a63', '#0c4a39'], Bleu: [150, '#2b72c2', '#123e70'], Bordeaux: [250, '#9a2c46', '#4d0f20'], Noir: [600, '#3a3f4b', '#14161c'] },
+  avatar: { '🐉': [200], '🦄': [350], '💎': [800] }
+};
+function habiller() {
+  const st = document.documentElement.style;
+  for (const [type, a, b] of [['dos', '--d1', '--d2'], ['tapis', '--t1', '--t2']]) {
+    const o = BOUTIQUE[type][profil[type]];
+    st.setProperty(a, o[1]); st.setProperty(b, o[2]);
+  }
+  $('solde').textContent = `🪙 ${profil.pieces} · Niveau ${1 + Math.floor(profil.xp / 200)}`;
+}
+function gagner(n) { if (!profil) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
+function recompense(titre, n) {
+  if (!profil) return;
+  profil.pieces += n; profil.xp += n; sauver(); habiller();
+  $('rtitre').textContent = titre; $('rgain').textContent = `+${n} 🪙`; $('recompense').hidden = false;
+  anime($('recompense').firstElementChild, [{ transform: 'scale(.2) rotate(-15deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600 });
+}
+function vitrine() {
+  $('articles').replaceChildren();
+  $('bsolde').textContent = `Boutique · 🪙 ${profil.pieces}`;
+  for (const [type, objets] of Object.entries(BOUTIQUE)) for (const [nom, o] of Object.entries(objets)) {
+    const b = document.createElement('button'), cle = type + ':' + nom;
+    const acquis = !o[0] || profil.achats.includes(cle), porte = profil[type] === nom;
+    b.className = 'article';
+    b.innerHTML = `<span style="background:${o[1] || 'none'}">${o[1] ? '' : nom}</span>${type === 'avatar' ? 'Avatar' : (type === 'dos' ? 'Dos ' : 'Tapis ') + nom}<br>${porte ? '✅ Utilisé' : acquis ? 'Utiliser' : '🪙 ' + o[0]}`;
+    b.onclick = () => {
+      if (!acquis) {
+        if (profil.pieces < o[0]) return annoncer('Pas assez de pièces');
+        profil.pieces -= o[0]; profil.achats.push(cle); confettis();
+      }
+      profil[type] = nom; sauver(); habiller(); vitrine(); $('monavatar').textContent = profil.avatar;
+    };
+    $('articles').append(b);
+  }
+}
+$('ouvrir').onclick = () => { vitrine(); $('boutique').hidden = false; };
+$('fermer').onclick = () => $('boutique').hidden = true;
+$('continuer').onclick = () => $('recompense').hidden = true;
+const plein = () => {
+  if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement)
+    document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock('landscape')).catch(() => {});
+};
+document.addEventListener('click', plein);
+$('entree').onclick = () => $('entree').hidden = true;
+
+$('tourne').onclick = () => $('entree').hidden = true;
 if (profil) montrer(true); else $('profil').hidden = false;
 
 function bouton(texte, action) {
@@ -225,14 +296,14 @@ function distribuer(siege, you, complet) {
     const d = creer('c dos'), cote = i % 2 ? 1 : -1;
     paquet.append(d);
     d.animate([{ transform: `translate(${-i}px,${-i}px)` }, { transform: `translate(${cote * 60}px,${-i}px) rotate(${cote * 14}deg)`, offset: .5 }, { transform: `translate(${-i}px,${-i}px)` }],
-      { duration: 350, delay: i * 12, iterations: complet ? 1 : 2, fill: 'both' });
+      { duration: 500, delay: i * 15, iterations: complet ? 2 : 3, fill: 'both' });
   }
-  const debut = complet ? 450 : 850;
+  const debut = complet ? 1200 : 1800;
   for (let k = 0; k < (complet ? 4 : 8); k++) {
     const taille = complet || k < 4 ? 3 : 2;
-    for (let j = 0; j < taille; j++) voler(creer('c dos'), $('pli'), siege((you + k + 1) % 4), debut + k * 110 + j * 40);
+    for (let j = 0; j < taille; j++) voler(creer('c dos'), $('pli'), siege((you + k + 1) % 4), debut + k * 280 + j * 80);
   }
-  setTimeout(() => paquet.remove(), complet ? 1000 : 1800);
+  setTimeout(() => paquet.remove(), complet ? 2500 : 4300);
 }
 
 function bulle(i, texte) {
@@ -304,7 +375,7 @@ function afficher(s) {
     e.disabled = s.phase === 'play' && !s.legal.includes(c);
     e.style.transform = `translateY(${d * d * 1.2}px) rotate(${d * 3}deg)`;
     if (nouvelle || (complement && !p.hand.includes(c)))
-      anime(e, [{ transform: 'translateY(-200px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: (nouvelle ? 1400 : 900) + i * 70 });
+      anime(e, [{ transform: 'translateY(-200px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: (nouvelle ? 3600 : 2100) + i * 120 });
     return e;
   }));
 
@@ -322,7 +393,7 @@ function afficher(s) {
   if (s.phase === 'bid') {
     const retournee = carte(s.up);
     $('pli').append(retournee);
-    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 1800, duration: 500 });
+    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 4500, duration: 600 });
     if (s.turn === s.you) {
       msg = 'À vous de parler';
       [0, 1, 2, 3].filter(c => s.first ? c === s.up >> 3 : c !== s.up >> 3)
@@ -332,7 +403,10 @@ function afficher(s) {
   }
   if (s.phase === 'end' || s.phase === 'over') {
     msg += `. Nous +${s.gain[eq]}, eux +${s.gain[1 - eq]}.`;
-    if (p && p.phase !== s.phase) annoncer(s.msg);
+    if (p && p.phase !== s.phase) {
+      annoncer(s.msg);
+      if (s.phase === 'end') gagner(s.gain[eq] > s.gain[1 - eq] ? 25 : 10);
+    }
   }
   if (s.phase === 'over') {
     const gagne = s.score[eq] > s.score[1 - eq];
@@ -340,9 +414,15 @@ function afficher(s) {
     if (p && p.phase !== 'over') {
       if (profil) { profil.jouees++; if (gagne) profil.gagnees++; sauver(); }
       if (gagne) confettis();
+      recompense(gagne ? 'Victoire !' : 'Partie terminée', gagne ? 150 : 50);
     }
     if (s.host) bouton('Rejouer', () => envoyer({ t: 'start' }));
   }
   $('msg').textContent = msg;
+  if (nouvelle && !calme) finDonne = Date.now() + 5200;
+  const reste = finDonne - Date.now(), voir = v => $('actions').style.visibility = $('msg').style.visibility = v;
+  voir(reste > 0 ? 'hidden' : '');
+  clearTimeout(minuteur);
+  if (reste > 0) minuteur = setTimeout(() => voir(''), reste);
 }
 </script></body></html>
