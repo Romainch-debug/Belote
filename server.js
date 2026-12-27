@@ -32,7 +32,7 @@ function deal(R) {
   for (let i = 31; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; }
   R.hands = [0,1,2,3].map(() => d.splice(0, 5));
   Object.assign(R, { up: d.pop(), deck: d, phase: 'bid', turn: (R.dealer + 1) % 4, passes: 0,
-    trump: null, taker: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1 });
+    trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1 });
 }
 
 function bid(R, s, color) {
@@ -60,7 +60,7 @@ function play(R, s, c) {
   R.timer = setTimeout(() => {
     const w = best(R).p, team = w % 2;
     R.pts[team] += R.trick.reduce((n, x) => n + points(x.c, R.trump), 0);
-    R.tricks[team]++; R.trick = []; R.turn = w; R.phase = 'play';
+    R.tricks[team]++; R.last = { trick: R.trick.slice(), w }; R.trick = []; R.turn = w; R.phase = 'play';
     if (!R.hands[0].length) { R.pts[team] += 10; finish(R); }
     update(R);
   }, 1500);
@@ -114,13 +114,13 @@ function update(R) {
     t: 'state', code: R.code, you: i, host: i === host, phase: R.phase, turn: R.turn,
     names: R.seats.map((x, j) => x ? x.name + (x.ws ? '' : ' (bot)') : 'Bot ' + (j + 1)),
     free: R.seats.map(x => !x), hand: R.hands?.[i] || [], counts: R.hands?.map(h => h.length),
-    up: R.up, first: R.passes < 4, trump: R.trump, taker: R.taker, trick: R.trick || [],
+    up: R.up, first: R.passes < 4, trump: R.trump, taker: R.taker, trick: R.trick || [], last: R.last, pts: R.pts, tricks: R.tricks, dealer: R.dealer,
     score: R.score, gain: R.gain, msg: R.msg,
     legal: R.phase === 'play' && R.turn === i ? legal(R, i) : []
   }));
   clearTimeout(R.botTimer);
   if ((R.phase === 'bid' || R.phase === 'play') && !human(R.seats[R.turn]))
-    R.botTimer = setTimeout(() => { bot(R); update(R); }, 900);
+    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' && !R.passes ? 3400 : 900);
 }
 
 function create(isPublic) {

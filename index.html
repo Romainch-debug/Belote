@@ -3,57 +3,77 @@
 <title>Le Dix de Der, belote en ligne</title>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--nuit:#0f2140;--tapis:#1f5a9e;--carte:#fffdf7;--or:#f4b83a;--rouge:#c4232b}
-*{box-sizing:border-box}
-body{margin:0;font-family:Figtree,sans-serif;background:radial-gradient(circle at 50% 0,#244a80,var(--nuit) 70%) fixed;color:var(--carte);min-height:100vh;overflow-x:hidden}
-main{max-width:680px;margin:auto;padding:12px}
-h1{font:2.3rem 'Young Serif',serif;color:var(--or);text-align:center;margin:18px 0}
-button,input{font:inherit;padding:13px 16px;border-radius:10px;border:0}
-button{background:var(--or);color:var(--nuit);font-weight:700;cursor:pointer;box-shadow:0 3px 0 #9a6f12}
-button:active{transform:translateY(3px);box-shadow:none}
-.menu{display:grid;gap:12px;max-width:340px;margin:auto}
-[hidden]{display:none!important}
-#charge{position:fixed;inset:0;background:var(--nuit);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+:root{--or:#f4c04e;--nuit:#0b1830;--carte:#fffdf7;--h:clamp(58px,21vh,104px);--w:calc(var(--h)*.68)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Figtree,sans-serif;background:radial-gradient(circle at 50% 30%,#24487c,var(--nuit) 75%) fixed;color:#fffdf7;min-height:100dvh;overflow-x:hidden}
+h1{font:2.2rem 'Young Serif',serif;color:var(--or);text-align:center;margin:8px}
+button,input{font:inherit;padding:10px 14px;border-radius:10px;border:0}
+button{background:linear-gradient(#ffd97a,#e5a52a);color:var(--nuit);font-weight:700;box-shadow:0 3px 0 #8a6110;cursor:pointer}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:540px;margin:auto;padding:10px}
+#nom{grid-column:span 2}
+#charge,#tourne{position:fixed;inset:0;background:var(--nuit);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+#tourne{display:none}#tourne b{font-size:4rem;animation:rot 1.6s ease-in-out infinite alternate}
+@keyframes rot{to{transform:rotate(90deg)}}
+@media(orientation:portrait) and (max-width:700px){body.jeu #tourne{display:flex}}
 .eventail{display:flex}.eventail .c{margin:0 -14px;transform-origin:50% 160%;animation:ev 1.4s ease-in-out infinite alternate}
-@keyframes ev{from{transform:rotate(0)}to{transform:rotate(var(--a))}}
-.barre{width:200px;height:8px;background:#ffffff22;border-radius:8px;overflow:hidden}
-.barre::after{content:"";display:block;height:100%;width:40%;background:var(--or);animation:br 1s ease-in-out infinite}
+@keyframes ev{to{transform:rotate(var(--a))}}
+.barre{width:220px;height:8px;background:#fff2;border-radius:8px;overflow:hidden}
+.barre::after{content:"";display:block;height:100%;width:40%;background:var(--or);animation:br 1s infinite}
 @keyframes br{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
-#table{background:radial-gradient(ellipse,#2b72c2,var(--tapis) 75%);border:7px solid #6b4423;border-radius:44px;padding:10px;display:grid;grid-template:auto 230px auto/1fr 1.6fr 1fr;place-items:center;text-align:center;box-shadow:0 10px 30px #0008,inset 0 0 0 2px #f4b83a66}
-.n{font-size:.85rem;padding:6px 10px;border-radius:20px;background:#0006}
-.n.actif{background:var(--or);color:var(--nuit);animation:pouls 1s infinite alternate}
-@keyframes pouls{to{box-shadow:0 0 0 7px #f4b83a44}}
-#pli{position:relative;width:100%;height:100%}
-.c{width:56px;height:84px;flex:none;background:var(--carte);color:#111;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:1.2rem 'Young Serif',serif;line-height:1.1;padding:0;box-shadow:0 3px 8px #0007;border:1px solid #0002}
-.c b{font-size:2rem;font-weight:400}.c.r{color:var(--rouge)}
-.dos{background:repeating-linear-gradient(45deg,#c4232b 0 5px,#8f171e 5px 10px);border:3px solid var(--carte)}
-#pli .c{position:absolute;left:calc(50% - 28px);top:calc(50% - 42px)}
-#main{display:flex;justify-content:center;padding:22px 0 8px;min-height:120px}
-#main .c{margin:0 -5px;transition:transform .2s}
-#main .c:disabled{filter:brightness(.6);cursor:default;box-shadow:0 3px 8px #0007}
-#main .c:not(:disabled):hover{transform:translateY(-14px)!important}
-#actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-#banniere{position:fixed;top:38%;left:0;right:0;text-align:center;font:2.2rem 'Young Serif',serif;color:var(--or);text-shadow:0 3px 12px #000;pointer-events:none;z-index:10;opacity:0}
+body.jeu main>h1{display:none}
+#jeu{display:grid;grid-template-columns:clamp(130px,20vw,190px) 1fr;gap:8px;height:100dvh;padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
+aside{display:flex;flex-direction:column;gap:6px;overflow:auto;font-size:.75rem}
+.boite{background:#0007;border:1px solid #f4c04e66;border-radius:12px;padding:6px 8px;text-align:center}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:6px}.scores strong{display:block;font:1.7rem 'Young Serif',serif;color:var(--or)}
+progress{width:100%;height:6px;accent-color:var(--or)}
+#dernier{display:flex;justify-content:center;gap:2px;min-height:42px;--h:40px}
+#dernier .c{font-size:.7rem}#dernier .c b{font-size:1rem}#dernier .c i{display:none}
+#zone{display:grid;grid-template-rows:1fr auto;min-height:0;min-width:0}
+#table{position:relative;border:8px solid #5a3718;border-radius:60px;background:radial-gradient(ellipse,#1f8a63,#0c4a39 80%);box-shadow:inset 0 0 0 3px #f4c04e88,inset 0 0 40px #0008,0 6px 20px #0009}
+.n{position:absolute;z-index:2;display:flex;align-items:center;gap:6px;background:#06101fd9;border:2px solid #fff3;border-radius:12px;padding:4px 8px;font-size:.75rem;white-space:nowrap}
+.n em{width:28px;height:28px;border-radius:50%;background:var(--or);color:var(--nuit);display:grid;place-items:center;font:normal 1rem 'Young Serif',serif}
+.n small{display:block;opacity:.75}
+.n.actif{border-color:var(--or);animation:pouls .9s infinite alternate}
+@keyframes pouls{to{box-shadow:0 0 0 6px #f4c04e66}}
+#n0{left:8px;bottom:6px}#n1{right:8px;top:45%}#n2{left:50%;top:4px;translate:-50%}#n3{left:8px;top:45%}
+#pli{position:absolute;left:50%;top:50%;width:0;height:0}
+.c{position:relative;width:var(--w);height:var(--h);flex:none;padding:0;border-radius:8px;border:1px solid #0003;background:linear-gradient(150deg,#fff,#efe9d8);color:#15151c;display:grid;place-items:center;box-shadow:0 3px 8px #0008;font:1rem/1 'Young Serif',serif}
+.c.r{color:#c4232b}.c i{position:absolute;top:4px;left:5px;font-style:normal;text-align:center}
+.c b{font-weight:400;font-size:calc(var(--h)*.42)}
+.c b.tete{font-size:calc(var(--h)*.32);border:2px solid #c99a2e;border-radius:6px;background:#f9dc8b;padding:8px 7px}
+.dos{background:repeating-linear-gradient(45deg,#b4212c 0 5px,#7d121b 5px 10px);border:3px solid #fffdf7}
+#pli .c,#pli .paquet{position:absolute;left:calc(var(--w)/-2);top:calc(var(--h)/-2)}
+#main{display:flex;justify-content:center;align-items:end;height:calc(var(--h) + 22px)}
+#main .c{margin:0 -3px;transition:translate .15s}
+#main button.c:disabled{filter:brightness(.55)}
+#main button.c:not(:disabled){translate:0 -8px}
+#actions{position:absolute;z-index:3;left:0;right:0;bottom:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 90px}
+#msg{position:absolute;left:0;right:0;top:22%;margin:0;text-align:center;font-weight:700;text-shadow:0 2px 4px #000;z-index:3}
+#banniere{position:fixed;top:36%;left:0;right:0;text-align:center;font:2.2rem 'Young Serif',serif;color:var(--or);text-shadow:0 3px 12px #000;pointer-events:none;z-index:10;opacity:0}
 .vol{position:fixed;z-index:15;pointer-events:none}
-.info{text-align:center}
-</style></head><body>
+</style>
+</head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
+<div id="tourne"><b>📱</b><p>Tournez votre téléphone pour jouer en paysage</p></div>
 <main>
 <h1>Le Dix de Der</h1>
 <section id="accueil" class="menu">
-  <input id="nom" placeholder="Votre pseudo" maxlength="16">
-  <button data-mode="bots">Jouer contre des bots</button>
-  <button data-mode="quick">Partie rapide en ligne</button>
-  <button data-mode="create">Inviter des amis</button>
-  <input id="code" placeholder="Code d’une table" maxlength="5">
-  <button data-mode="code">Rejoindre la table</button>
+<input id="nom" placeholder="Votre pseudo" maxlength="16">
+<button data-mode="bots">Jouer contre des bots</button><button data-mode="quick">Partie rapide en ligne</button>
+<button data-mode="create">Inviter des amis</button><i></i>
+<input id="code" placeholder="Code d’une table" maxlength="5"><button data-mode="code">Rejoindre la table</button>
 </section>
 <section id="jeu" hidden>
-  <p id="info" class="info"></p>
-  <div id="table"><i></i><div class="n" id="n2"></div><i></i><div class="n" id="n3"></div><div id="pli"></div><div class="n" id="n1"></div><i></i><div class="n" id="n0"></div><i></i></div>
-  <p id="msg" class="info" aria-live="polite"></p>
-  <div id="actions"></div>
-  <div id="main"></div>
+<aside>
+<div class="scores"><div class="boite">Nous<strong id="s0">0</strong><progress id="p0" max="500" value="0"></progress></div><div class="boite">Eux<strong id="s1">0</strong><progress id="p1" max="500" value="0"></progress></div></div>
+<div class="boite" id="donne"></div>
+<div class="boite">Dernier pli<div id="dernier"></div><span id="gagnant"></span></div>
+<div class="boite" id="info"></div>
+</aside>
+<div id="zone">
+<div id="table"><div class="n" id="n0"></div><div class="n" id="n1"></div><div class="n" id="n2"></div><div class="n" id="n3"></div><div id="pli"></div><p id="msg" aria-live="polite"></p><div id="actions"></div></div>
+<div id="main"></div>
+</div>
 </section>
 </main>
 <div id="banniere"></div>
@@ -70,7 +90,8 @@ function creer(classe, html = '') { const e = document.createElement('div'); e.c
 function carte(c, clic) {
   const col = c >> 3, e = document.createElement(clic ? 'button' : 'div');
   e.className = 'c' + (col === 1 || col === 2 ? ' r' : '');
-  e.innerHTML = RANG[c & 7] + '<b>' + COUL[col] + '</b>';
+  const r = c & 7, tete = r > 3 && r < 7;
+  e.innerHTML = `<i>${RANG[r]}<br>${COUL[col]}</i><b class="${tete ? 'tete' : ''}">${tete ? RANG[r] : COUL[col]}</b>`;
   if (clic) e.onclick = clic;
   return e;
 }
@@ -116,66 +137,86 @@ function connecter(mode) {
   ws.onmessage = e => {
     const s = JSON.parse(e.data);
     $('charge').hidden = true;
-    if (s.t === 'error') { alert(s.text); code = ''; ws.onclose = null; ws.close(); $('accueil').hidden = false; $('jeu').hidden = true; return; }
+    if (s.t === 'error') { alert(s.text); code = ''; ws.onclose = null; ws.close(); $('accueil').hidden = false; $('jeu').hidden = true; document.body.className = ''; return; }
     code = s.code; afficher(s);
   };
   ws.onclose = () => { $('charge').hidden = true; $('msg').textContent = 'Connexion perdue, reconnexion…'; setTimeout(() => connecter('code'), 2000); };
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => connecter(b.dataset.mode));
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  if (matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock('landscape')).catch(() => {});
+  connecter(b.dataset.mode);
+});
 
 function bouton(texte, action) {
   const b = document.createElement('button');
   b.textContent = texte; b.onclick = action; $('actions').append(b);
 }
 
+function distribuer(siege, you, complet) {
+  if (calme) return;
+  const paquet = creer('paquet c dos'); $('pli').append(paquet);
+  anime(paquet, [{ rotate: '0deg' }, { rotate: '-14deg', translate: '-30px 0' }, { rotate: '14deg', translate: '30px 0' }, { rotate: '0deg' }], { duration: 350, iterations: 2 });
+  for (let k = 0; k < (complet ? 4 : 8); k++) {
+    const taille = complet ? 3 : k < 4 ? 3 : 2;
+    for (let j = 0; j < taille; j++) voler(creer('c dos'), $('pli'), siege((you + k + 1) % 4), 750 + k * 190 + j * 45);
+  }
+  setTimeout(() => paquet.remove(), complet ? 1600 : 2300);
+}
+
 function afficher(s) {
   const p = avant; avant = s;
+  document.body.className = 'jeu';
   $('accueil').hidden = true; $('jeu').hidden = false;
   const eq = s.you % 2, siege = i => $('n' + (i - s.you + 4) % 4);
-  $('info').textContent = `Table ${s.code}, partie en 500. Nous ${s.score[eq]}, eux ${s.score[1 - eq]}.` +
-    (s.trump != null ? ` Atout ${COUL[s.trump]} (${s.names[s.taker]}).` : '');
+  [0, 1].forEach(k => { const v = s.score[k ? 1 - eq : eq]; $('s' + k).textContent = v; $('p' + k).value = v; });
+  $('donne').innerHTML = s.trump != null
+    ? `Atout <b style="font-size:1.5rem">${COUL[s.trump]}</b><br>Points : ${s.pts[eq]} à ${s.pts[1 - eq]}<br>Plis : ${s.tricks[eq]} à ${s.tricks[1 - eq]}`
+    : 'Atout à choisir';
+  $('info').textContent = `Table ${s.code}, en 500 points`;
+  $('dernier').replaceChildren(...(s.last ? s.last.trick.map(x => carte(x.c)) : []));
+  $('gagnant').textContent = s.last ? 'Gagné par ' + s.names[s.last.w] : 'Aucun pour l’instant';
+
   for (let i = 0; i < 4; i++) {
-    const el = siege(i);
-    el.textContent = (s.phase === 'lobby' && s.free[i] ? 'Place libre' : s.names[i]) + (i % 2 === eq && i !== s.you ? ' 🤝' : '') +
-      (s.counts ? ` · ${s.counts[i]}` : '');
+    const el = siege(i), libre = s.phase === 'lobby' && s.free[i];
+    const nom = libre ? 'Place libre' : s.names[i];
+    const rond = document.createElement('em'), texte = document.createElement('span'), detail = document.createElement('small');
+    rond.textContent = libre ? '?' : nom[0].toUpperCase();
+    texte.textContent = nom;
+    detail.textContent = (i === s.you ? 'Vous' : i % 2 === eq ? 'Partenaire' : 'Adversaire') +
+      (s.taker === i ? ' ★ preneur' : '') + (s.phase !== 'lobby' && s.dealer === i ? ' · donne' : '');
+    texte.append(detail); el.replaceChildren(rond, texte);
     el.classList.toggle('actif', s.turn === i && s.phase !== 'lobby');
   }
 
   const nouvelle = s.phase === 'bid' && (!p || p.phase !== 'bid' || String(p.hand) !== String(s.hand));
   const complement = p && p.phase === 'bid' && s.phase === 'play';
-  if (nouvelle || complement) {
-    for (let k = 0; k < 12; k++) voler(creer('c dos'), $('pli'), siege((s.you + k + 1) % 4), k * 90);
-  }
-
-  // Cartes du pli : seules les nouvelles sont animées
   const vues = p ? p.trick.map(x => x.c) : [];
-  if (p && p.trick.length === 4 && !s.trick.length) {
-    p.trick.forEach(x => voler(carte(x.c), $('pli'), siege(s.turn >= 0 ? s.turn : s.taker), 0));
-  }
+  const place = r => `translate(calc(var(--w)*${[0, .85, 0, -.85][r]}),calc(var(--h)*${[.5, 0, -.5, 0][r]})) rotate(${[0, -8, 4, 8][r]}deg)`;
   $('pli').replaceChildren(...s.trick.map(x => {
-    const e = carte(x.c), r = (x.p - s.you + 4) % 4;
-    const fin = `translate(${[0, 50, 0, -50][r]}px,${[52, 0, -52, 0][r]}px) rotate(${[0, -8, 4, 8][r]}deg)`;
+    const e = carte(x.c), fin = place((x.p - s.you + 4) % 4);
     e.style.transform = fin;
-    if (!vues.includes(x.c)) requestAnimationFrame(() => anime(e, [{ transform: depuis(siege(x.p), $('pli')) + ' scale(.5)' }, { transform: fin }]));
+    if (!vues.includes(x.c)) requestAnimationFrame(() => anime(e, [{ transform: depuis(siege(x.p), $('pli')) + ' scale(.4) rotate(180deg)' }, { transform: fin }]));
     return e;
   }));
+  if (p && p.trick.length === 4 && !s.trick.length && s.last) p.trick.forEach(x => voler(carte(x.c), $('pli'), siege(s.last.w), 0));
+  if (nouvelle || complement) distribuer(siege, s.you, complement);
 
   $('actions').replaceChildren();
   const tri = [...s.hand].sort((a, b) => a - b), n = tri.length;
   $('main').replaceChildren(...tri.map((c, i) => {
     const e = carte(c, () => envoyer({ t: 'play', c })), d = i - (n - 1) / 2;
     e.disabled = s.phase === 'play' && !s.legal.includes(c);
-    e.style.transform = `translateY(${d * d * 1.5}px) rotate(${d * 3.5}deg)`;
+    e.style.transform = `translateY(${d * d * 1.2}px) rotate(${d * 3}deg)`;
     if (nouvelle || (complement && !p.hand.includes(c)))
-      anime(e, [{ transform: 'translateY(-260px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: 300 + i * 120 });
+      anime(e, [{ transform: 'translateY(-200px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: (nouvelle ? 1900 : 1200) + i * 110 });
     return e;
   }));
 
   let msg = s.msg || '';
   if (complement) annoncer(`${s.names[s.taker]} prend à ${COUL[s.trump]}`);
   if (s.phase === 'lobby') {
-    msg = 'En attente des joueurs. Les places libres seront prises par des bots.';
-    bouton('Copier le lien d’invitation', () => {
+    msg = 'En attente des joueurs (des bots complètent la table)';
+    bouton('Copier le lien', () => {
       const lien = location.origin + '/?table=' + s.code;
       navigator.clipboard.writeText(lien).then(() => annoncer('Lien copié'), () => prompt('Lien à envoyer', lien));
     });
@@ -184,12 +225,12 @@ function afficher(s) {
   }
   if (s.phase === 'bid') {
     const retournee = carte(s.up);
-    $('pli').replaceChildren(retournee);
-    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 1000, duration: 700 });
+    $('pli').append(retournee);
+    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 2300, duration: 700 });
     if (s.turn === s.you) {
       msg = 'À vous de parler';
       [0, 1, 2, 3].filter(c => s.first ? c === s.up >> 3 : c !== s.up >> 3)
-        .forEach(c => bouton('Prendre à ' + COUL[c], () => envoyer({ t: 'bid', color: c })));
+        .forEach(c => bouton('Prendre ' + COUL[c], () => envoyer({ t: 'bid', color: c })));
       bouton('Passer', () => envoyer({ t: 'bid', color: null }));
     }
   }
