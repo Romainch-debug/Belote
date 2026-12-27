@@ -93,6 +93,32 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 #fermer{position:sticky;bottom:0}
 #table{border-color:var(--bord,#5a3718)}
 #n0:not(.actif){border-color:var(--cadre,#fff3);box-shadow:0 0 10px var(--cadre,transparent)}
+.decor{position:fixed;top:100%;z-index:-1;color:#f4c04e22;animation:monte linear infinite}
+@keyframes monte{to{transform:translateY(-120vh) rotate(360deg)}}
+body{background:radial-gradient(circle at 20% 10%,#4a2a7a,transparent 55%),radial-gradient(circle at 85% 80%,#0f6b58,transparent 55%),#0b1830 fixed}
+body.jeu .decor{display:none}
+h1{background:linear-gradient(100deg,#f4c04e 30%,#fff6cf 50%,#f4c04e 70%) 0/200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brille 3s linear infinite}
+@keyframes brille{to{background-position:-200% 0}}
+.panneau{backdrop-filter:blur(8px);background:linear-gradient(160deg,#ffffff1a,#06101fdd)}
+#table{box-shadow:inset 0 0 0 3px #f4c04eaa,inset 0 0 60px #000a,0 0 0 3px #0006,0 10px 30px #000c}
+#table::before{content:"♠ ♥ ♦ ♣";position:absolute;inset:0;display:grid;place-items:center;font-size:3rem;color:#fff1;pointer-events:none}
+.c b.tete{background:linear-gradient(135deg,#fff0b8,#e5a52a);box-shadow:inset 0 0 0 2px #fff8}
+#onglets{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#onglets button{font-size:.75rem;padding:7px 10px;background:#fff2;color:#fff;box-shadow:none}#onglets .choisi{background:var(--or);color:#0b1830}
+.article{border:2px solid var(--r);background:linear-gradient(170deg,color-mix(in srgb,var(--r) 30%,transparent),#06101f);border-radius:16px;box-shadow:0 0 12px color-mix(in srgb,var(--r) 45%,transparent);animation:entre .35s backwards;display:flex;flex-direction:column;align-items:center;gap:4px}
+.article small{color:var(--r);text-transform:uppercase;font-size:.65rem}
+.article .apercu{width:100%;height:58px;font-size:2.4rem}.article .apercu.carte{width:42px;border:3px solid #fff}
+.article strong{background:#0008;border-radius:20px;padding:3px 10px}
+.article.porte{border-color:#3df0a0}
+#classement{justify-content:flex-start}#classement>*{flex:none}#podium{list-style:none;padding:0;width:100%;max-width:520px}#podium li{background:#fff1;border-radius:12px;padding:10px;margin:6px;border:1px solid #f4c04e55}
+#quitter{background:#c4232b;color:#fff;padding:7px}
+.figure{width:76%;height:76%;margin-top:14%;border:2px solid #c99a2e;border-radius:6px;background:linear-gradient(#fff6d6,#f3d98c)}
+#dernier .figure{display:none}
+.quete{width:100%;max-width:420px;margin:6px}
+.c::after{content:"";position:absolute;inset:3px;border:1px solid #c99a2e55;border-radius:5px;pointer-events:none}
+.dos::after{border:2px solid #f4c04ecc}
+.n{background:linear-gradient(150deg,#1b3563ee,#06101fee);box-shadow:0 4px 10px #0008}.n em{width:34px;height:34px;box-shadow:0 0 0 2px #fff8;font-size:1.3rem}
+button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}button:active{scale:.96}
+#choix .tuile{text-shadow:0 2px 4px #0008;box-shadow:inset 0 2px 0 #fff4,0 6px 0 #0006,0 10px 24px #0007}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -104,10 +130,10 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 <div id="avatars"></div>
 <input id="nom" placeholder="Votre pseudo" maxlength="16">
 <button id="valider">Enregistrer mon profil</button>
-<p>Il reste enregistré sur cet appareil.</p>
+<input id="recup" placeholder="Déjà un compte ? Collez votre code"><button id="restaurer">Retrouver mon compte</button>
 </section>
 <section id="accueil" hidden>
-<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="modifier">Modifier mon profil</button></div>
+<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="rang">🏆 Classement</button> <button id="defis">🎯 Défis du jour</button> <button id="moncode">🔑 Mon code</button> <button id="muet">🔊</button> <button id="modifier">Modifier mon profil</button></div>
 <div id="choix">
 <button class="tuile" data-mode="bots" data-s="♠">🤖 Contre des bots<small>Une partie tout de suite</small></button>
 <button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie rapide<small>Contre des joueurs en ligne</small></button>
@@ -120,6 +146,7 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 <div class="scores"><div class="boite">Nous<strong id="s0">0</strong><progress id="p0" max="500" value="0"></progress></div><div class="boite">Eux<strong id="s1">0</strong><progress id="p1" max="500" value="0"></progress></div></div>
 <div class="boite" id="donne"></div>
 <div class="boite">Dernier pli<div id="dernier"></div><span id="gagnant"></span></div>
+<button id="quitter">✕ Quitter</button>
 <button id="parler">💬 Parler</button>
 <div class="boite" id="info"></div>
 <div id="phrases" hidden></div>
@@ -131,8 +158,12 @@ h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
 </section>
 </main>
 <div id="banniere"></div>
+<div id="quetes" class="voile" hidden><h1>🎯 Défis du jour</h1><div id="lquetes"></div><button id="qfermer">Retour au menu</button></div>
 <div id="entree" class="voile"><div style="font-size:4rem">♠ ♥ ♦ ♣</div><h1>Le Dix de Der</h1><button>Toucher pour jouer</button></div>
-<div id="boutique" class="voile" hidden><h2 id="bsolde"></h2><div id="articles"></div><button id="fermer">Retour</button></div>
+<div id="boutique" class="voile" hidden>
+<svg viewBox="0 0 400 120" width="100%" style="max-width:460px"><rect x="30" y="34" width="340" height="84" rx="6" fill="#7a4a24"/><rect x="52" y="60" width="90" height="46" fill="#ffe29a"/><rect x="258" y="60" width="90" height="46" fill="#ffe29a"/><rect x="170" y="56" width="60" height="62" rx="28" fill="#3d2210"/><g font-size="26" text-anchor="middle"><text x="97" y="93">🃏</text><text x="303" y="93">👑</text></g><path d="M20 36h360l-20-30H40z" fill="#c4232b"/><path d="M80 6h40l-4 30H68zM180 6h40l5 30h-50zM280 6h40l12 30h-48z" fill="#fffdf7"/><g fill="#c4232b"><circle cx="45" cy="36" r="14"/><circle cx="101" cy="36" r="14"/><circle cx="157" cy="36" r="14"/><circle cx="243" cy="36" r="14"/><circle cx="299" cy="36" r="14"/><circle cx="355" cy="36" r="14"/></g><text x="200" y="27" text-anchor="middle" font-size="19" font-family="Young Serif,serif" fill="#0b1830" stroke="#f4c04e" stroke-width="5" paint-order="stroke">LA BOUTIQUE</text></svg>
+<h2 id="bsolde"></h2><div id="onglets"></div><div id="articles"></div><button id="fermer">Retour au menu</button></div>
+<div id="classement" class="voile" hidden><h1>🏆 Classement général</h1><p>Victoire contre des bots : 1 point. Avec d’autres joueurs : 3 points.</p><ol id="podium"></ol><button id="retour">Retour au menu</button></div>
 <div id="recompense" class="voile" hidden><div class="panneau"><div style="font-size:3.5rem">🎁</div><h2 id="rtitre"></h2><h1 id="rgain"></h1><button id="continuer">Continuer</button></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -144,11 +175,19 @@ $('nom').value = localStorage.nom || '';
 $('code').value = new URLSearchParams(location.search).get('table') || '';
 
 function creer(classe, html = '') { const e = document.createElement('div'); e.className = classe; e.innerHTML = html; return e; }
+function figure(r, col) {
+  const robe = ['#1d3f7a', '#c4232b', '#e07b12', '#1f6b45'][col], or = '#f2b632', peau = '#f6cfa4';
+  const coiffe = r === 6 ? `<path d="M12 17L11 3l7 7 6-9 6 9 7-7-1 14z" fill="${or}" stroke="#7a5200"/>`
+    : r === 5 ? `<path d="M13 30Q8 8 24 8t11 22l-5-12H18z" fill="#6b3a16"/><path d="M15 13l4-7 5 5 5-5 4 7z" fill="${or}"/>`
+    : `<path d="M11 17Q14 4 30 7l7 10z" fill="${robe}"/><path d="M29 9Q40-2 45 6 36 5 33 13z" fill="${or}"/>`;
+  const barbe = r === 6 ? '<path d="M16 25q8 17 16 0-8 6-16 0z" fill="#ddd"/>' : '';
+  return `<svg class="figure" viewBox="0 0 48 60"><path d="M5 60Q7 33 24 33t19 27z" fill="${robe}"/><path d="M17 34l7 26 7-26z" fill="${or}"/><circle cx="24" cy="23" r="10" fill="${peau}"/>${coiffe}<circle cx="20" cy="22" r="1.3"/><circle cx="28" cy="22" r="1.3"/><path d="M21 28q3 2 6 0" fill="none" stroke="#8a3b2b"/>${barbe}<text x="24" y="54" font-size="12" text-anchor="middle">${COUL[col]}</text></svg>`;
+}
 function carte(c, clic) {
   const col = c >> 3, e = document.createElement(clic ? 'button' : 'div');
   e.className = 'c' + (col === 1 || col === 2 ? ' r' : '');
   const r = c & 7, tete = r > 3 && r < 7;
-  e.innerHTML = `<i>${RANG[r]}<br>${COUL[col]}</i><b class="${tete ? 'tete' : ''}">${tete ? RANG[r] : COUL[col]}</b>`;
+  e.innerHTML = `<i>${RANG[r]}<br>${COUL[col]}</i>` + (tete ? figure(r, col) : `<b>${COUL[col]}</b>`);
   if (clic) e.onclick = clic;
   return e;
 }
@@ -189,10 +228,11 @@ function confettis() {
 
 const envoyer = o => ws.readyState === 1 && ws.send(JSON.stringify(o));
 function connecter(mode) {
+  if (mode !== 'code') dernierMode = mode;
   localStorage.nom = $('nom').value;
   $('charge').hidden = false; $('attente').textContent = 'Connexion à la table…';
   ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
-  ws.onopen = () => envoyer({ t: 'join', mode, token, name: $('nom').value, code: code || $('code').value.trim() });
+  ws.onopen = () => envoyer({ t: 'join', mode, token, name: $('nom').value, pid: profil.pid, av: profil.avatar, niveau: niveauBot(), code: code || $('code').value.trim() });
   ws.onmessage = e => {
     const s = JSON.parse(e.data);
     if (s.t === 'chat') return bulle(s.from, s.text);
@@ -211,9 +251,28 @@ const AVATARS = ['🦊','🦁','🐺','🐻','🦉','🐸','🤠','👑'];
 let profil = null;
 try { profil = JSON.parse(localStorage.profil); } catch {}
 let choisi = profil ? profil.avatar : AVATARS[0];
-const completer = () => profil && (profil = { pieces: 0, xp: 0, achats: [], dos: 'Rouge', tapis: 'Vert', cadre: 'Simple', bord: 'Bois', titre: 'Débutant', effet: 'Confettis', ...profil });
+const completer = () => profil && (profil = { pid: Math.random().toString(36).slice(2) + Date.now().toString(36), pieces: 0, xp: 0, achats: [], dos: 'Rouge', tapis: 'Vert', cadre: 'Simple', bord: 'Bois', titre: 'Débutant', effet: 'Confettis', ...profil });
 completer();
-const sauver = () => { try { localStorage.profil = JSON.stringify(profil); } catch {} };
+let envoi;
+const api = corps => fetch('/profil', { method: 'POST', body: JSON.stringify(corps) }).then(r => r.json());
+const sauver = () => {
+  try { localStorage.profil = JSON.stringify(profil); } catch {}
+  clearTimeout(envoi); envoi = setTimeout(() => api({ pid: profil.pid, data: profil }).catch(() => {}), 500);
+};
+const niveauBot = () => { const n = 1 + Math.floor(profil.xp / 200); return n < 3 ? 0 : n < 6 ? 1 : 2; };
+const DEFIS = [['donne', 3, 150, 'Gagner 3 donnes'], ['prise', 2, 100, 'Prendre 2 fois'], ['partie', 1, 100, 'Terminer une partie'], ['victoire', 1, 200, 'Gagner une partie']];
+function duJour() {
+  const jour = new Date().toDateString();
+  if (profil.defis?.jour !== jour) profil.defis = { jour, n: {} };
+  return profil.defis.n;
+}
+function suivre(type) {
+  if (!profil) return;
+  const n = duJour(); n[type] = (n[type] || 0) + 1;
+  const d = DEFIS.find(x => x[0] === type);
+  if (n[type] === d[1]) { profil.pieces += d[2]; profil.xp += d[2]; setTimeout(() => annoncer(`Défi réussi +${d[2]} 🪙`), 3800); }
+  sauver(); habiller();
+}
 function montrer(menu) {
   $('accueil').hidden = !menu; $('profil').hidden = menu;
   if (!menu) return;
@@ -221,7 +280,7 @@ function montrer(menu) {
   $('monavatar').textContent = profil.avatar;
   $('monnom').textContent = profil.nom;
   $('stats').textContent = `${profil.jouees} parties terminées, ${profil.gagnees} gagnées`;
-  habiller();
+  habiller(); sauver();
   const jour = new Date().toDateString();
   if (profil.jour !== jour) { profil.jour = jour; recompense('Bonus du jour', 100); }
 }
@@ -239,7 +298,22 @@ $('valider').onclick = () => {
   sauver(); montrer(true);
 };
 $('modifier').onclick = () => { choisi = profil.avatar; montrer(false); };
-let finDonne = 0, minuteur, depart = null;
+let finDonne = 0, minuteur, depart = null, dernierMode = '', rayon = 'dos', audio, muet = false;
+function son(f, d = .08, quand = 0) {
+  if (muet) return;
+  try {
+    audio ||= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + quand;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d);
+  } catch {}
+}
+function quitter() {
+  envoyer({ t: 'quit' }); ws.onclose = null; ws.onmessage = null; ws.close();
+  code = ''; avant = null; finDonne = 0; $('code').value = '';
+  $('pli').replaceChildren(); document.body.className = ''; $('jeu').hidden = true; montrer(true);
+}
 const liste = texte => Object.fromEntries(texte.split(';').map(x => { const [n, p, ...v] = x.split(','); return [n, [+p, ...v]]; }));
 const BOUTIQUE = {
   dos: liste('Rouge,0,#b4212c,#7d121b;Océan,100,#1d6fb8,#0f4473;Forêt,150,#2f8f4e,#14512a;Rose,200,#e0559a,#8f1f5c;Orange,200,#f07a22,#9a430b;Turquoise,250,#18b5b0,#0a6664;Or,300,#e0a526,#9a6b0c;Violet,350,#8a4bd0,#4a1f7d;Argent,400,#b9c0cc,#6b7383;Nuit,500,#3b2a6b,#160f33;Lave,600,#ff5a1f,#3a0a05;Émeraude,700,#19d18b,#044d35;Carbone,800,#3c3c44,#0d0d10;Royal,1200,#e8c35a,#3a1470'),
@@ -256,7 +330,7 @@ function habiller() {
   st.setProperty('--d1', val('dos', 1)); st.setProperty('--d2', val('dos', 2));
   st.setProperty('--t1', val('tapis', 1)); st.setProperty('--t2', val('tapis', 2));
   st.setProperty('--cadre', val('cadre', 1)); st.setProperty('--bord', val('bord', 1));
-  $('solde').textContent = `${profil.titre} · Niveau ${1 + Math.floor(profil.xp / 200)} · 🪙 ${profil.pieces}`;
+  $('solde').textContent = `${profil.titre} · Niveau ${1 + Math.floor(profil.xp / 200)} · 🪙 ${profil.pieces} · Bots : ${['débutants', 'confirmés', 'experts'][niveauBot()]}`;
 }
 function gagner(n) { if (!profil) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
 function recompense(titre, n) {
@@ -266,28 +340,63 @@ function recompense(titre, n) {
   anime($('recompense').firstElementChild, [{ transform: 'scale(.2) rotate(-15deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600 });
 }
 function vitrine() {
-  $('articles').replaceChildren();
-  $('bsolde').textContent = `Boutique · 🪙 ${profil.pieces}`;
-  for (const [type, objets] of Object.entries(BOUTIQUE)) {
-    const titre = creer('rayon'); titre.textContent = RAYONS[type]; $('articles').append(titre);
-    for (const [nom, o] of Object.entries(objets)) {
-      const b = document.createElement('button'), cle = type + ':' + nom;
-      const acquis = !o[0] || profil.achats.includes(cle), porte = profil[type] === nom;
-      const fond = ['dos', 'tapis', 'bord', 'cadre'].includes(type) ? `linear-gradient(135deg,${o[1]},${o[2] || o[1]})` : 'none';
-      const image = type === 'avatar' ? nom : type === 'titre' ? '🏷️' : type === 'effet' ? o[1] || '🎊' : '';
-      b.className = 'article' + (porte ? ' porte' : '');
-      b.innerHTML = `<span style="background:${fond}">${image}</span>${type === 'avatar' ? '' : nom + '<br>'}${porte ? '✅ Utilisé' : acquis ? 'Utiliser' : '🪙 ' + o[0]}`;
-      b.onclick = () => {
-        if (!acquis) {
-          if (profil.pieces < o[0]) return annoncer('Pas assez de pièces');
-          profil.pieces -= o[0]; profil.achats.push(cle); annoncer('Acheté !');
-        }
-        profil[type] = nom; sauver(); habiller(); vitrine(); $('monavatar').textContent = profil.avatar;
-      };
-      $('articles').append(b);
-    }
-  }
+  $('bsolde').textContent = `🪙 ${profil.pieces} pièces`;
+  $('onglets').replaceChildren(...Object.entries(RAYONS).map(([type, nom]) => {
+    const b = document.createElement('button');
+    b.textContent = nom; b.className = type === rayon ? 'choisi' : '';
+    b.onclick = () => { rayon = type; vitrine(); };
+    return b;
+  }));
+  $('articles').replaceChildren(...Object.entries(BOUTIQUE[rayon]).map(([nom, o], n) => {
+    const b = document.createElement('button'), cle = rayon + ':' + nom;
+    const acquis = !o[0] || profil.achats.includes(cle), porte = profil[rayon] === nom;
+    const [rarete, teinte] = o[0] >= 900 ? ['Légendaire', '#ffb52e'] : o[0] >= 400 ? ['Épique', '#c26bff'] : o[0] >= 200 ? ['Rare', '#3fb4ff'] : ['Commun', '#aab4c4'];
+    const degrade = `linear-gradient(135deg,${o[1]},${o[2] || o[1]})`;
+    const apercu = rayon === 'dos' ? `<span class="apercu carte" style="background:repeating-linear-gradient(45deg,${o[1]} 0 5px,${o[2]} 5px 10px)"></span>`
+      : rayon === 'tapis' || rayon === 'bord' || rayon === 'cadre' ? `<span class="apercu" style="background:${degrade}"></span>`
+      : `<span class="apercu">${rayon === 'avatar' ? nom : rayon === 'titre' ? '🏷️' : o[1] || '🎊'}</span>`;
+    b.className = 'article' + (porte ? ' porte' : '');
+    b.style.setProperty('--r', teinte); b.style.animationDelay = n * 25 + 'ms';
+    b.innerHTML = `<small>${rarete}</small>${apercu}${rayon === 'avatar' ? '' : nom}<strong>${porte ? '✅ Utilisé' : acquis ? 'Utiliser' : '🪙 ' + o[0]}</strong>`;
+    b.onclick = () => {
+      if (!acquis) {
+        if (profil.pieces < o[0]) return annoncer('Pas assez de pièces');
+        profil.pieces -= o[0]; profil.achats.push(cle); annoncer('Acheté !'); son(880, .2); son(1320, .3, .12);
+      }
+      profil[rayon] = nom; sauver(); habiller(); vitrine(); $('monavatar').textContent = profil.avatar;
+    };
+    return b;
+  }));
 }
+$('quitter').onclick = quitter;
+$('defis').onclick = () => {
+  const n = duJour();
+  $('lquetes').innerHTML = DEFIS.map(([t, but, gain, nom]) => `<div class="panneau quete">${(n[t] || 0) >= but ? '✅' : '🎯'} ${nom} (+${gain} 🪙)<progress max="${but}" value="${n[t] || 0}"></progress></div>`).join('');
+  $('quetes').hidden = false;
+};
+$('qfermer').onclick = () => $('quetes').hidden = true;
+$('moncode').onclick = () => prompt('Gardez ce code secret : il permet de retrouver votre compte sur un autre appareil.', profil.pid);
+$('restaurer').onclick = async () => {
+  try {
+    const p = await api({ pid: $('recup').value.trim() });
+    if (!p) return annoncer('Code inconnu');
+    profil = p; completer(); choisi = profil.avatar; sauver(); montrer(true);
+  } catch { annoncer('Serveur indisponible'); }
+};
+$('muet').onclick = () => { muet = !muet; $('muet').textContent = muet ? '🔇' : '🔊'; };
+$('retour').onclick = () => $('classement').hidden = true;
+$('rang').onclick = async () => {
+  $('classement').hidden = false; $('podium').textContent = 'Chargement…';
+  try {
+    const liste = await (await fetch('/classement')).json();
+    $('podium').replaceChildren(...liste.map((x, n) => {
+      const li = document.createElement('li');
+      li.textContent = `${['🥇', '🥈', '🥉'][n] || n + 1 + '.'} ${x.av} ${x.nom} : ${x.points} pts (${x.v}/${x.n} victoires)`;
+      return li;
+    }));
+    if (!liste.length) $('podium').textContent = 'Personne pour l’instant. Terminez une partie pour être le premier !';
+  } catch { $('podium').textContent = 'Classement indisponible.'; }
+};
 $('ouvrir').onclick = () => { vitrine(); $('boutique').hidden = false; };
 $('fermer').onclick = () => $('boutique').hidden = true;
 $('continuer').onclick = () => $('recompense').hidden = true;
@@ -299,6 +408,11 @@ document.addEventListener('click', plein);
 $('entree').onclick = () => $('entree').hidden = true;
 
 $('tourne').onclick = () => $('entree').hidden = true;
+for (let i = 0; i < 16; i++) {
+  const e = creer('decor'); e.textContent = '♠♥♦♣'[i % 4];
+  Object.assign(e.style, { left: i * 6.3 + '%', fontSize: 20 + (i * 17) % 40 + 'px', animationDuration: 12 + (i * 7) % 11 + 's', animationDelay: -i * 3 + 's' });
+  document.body.prepend(e);
+}
 if (profil) montrer(true); else $('profil').hidden = false;
 
 function bouton(texte, action) {
@@ -317,6 +431,7 @@ function distribuer(siege, you, complet) {
       { duration: 500, delay: i * 15, iterations: complet ? 2 : 3, fill: 'both' });
   }
   const debut = complet ? 1200 : 1800;
+  for (let k = 0; k < (complet ? 4 : 8); k++) son(420 + k * 25, .05, (debut + k * 280) / 1000);
   for (let k = 0; k < (complet ? 4 : 8); k++) {
     const taille = complet || k < 4 ? 3 : 2;
     for (let j = 0; j < taille; j++) voler(creer('c dos'), $('pli'), siege((you + k + 1) % 4), debut + k * 280 + j * 80);
@@ -382,6 +497,7 @@ function afficher(s) {
     e.style.transform = fin;
     if (!vues.includes(x.c)) {
       const origine = depart && depart.c === x.c ? { getBoundingClientRect: () => depart.rect } : siege(x.p);
+      son(170, .09, .2);
       requestAnimationFrame(() => anime(e, [
         { transform: depuis(origine, $('pli')) + ' scale(1.1)' },
         { transform: fin + ' scale(1.22)', boxShadow: '0 18px 24px #0009', offset: .7 },
@@ -405,6 +521,7 @@ function afficher(s) {
   }));
 
   let msg = s.msg || '';
+  if (complement && s.taker === s.you) suivre('prise');
   if (complement) annoncer(`${s.names[s.taker]} prend à ${COUL[s.trump]}`);
   if (s.phase === 'lobby') {
     msg = 'En attente des joueurs (des bots complètent la table)';
@@ -430,6 +547,7 @@ function afficher(s) {
     msg += `. Nous +${s.gain[eq]}, eux +${s.gain[1 - eq]}.`;
     if (p && p.phase !== s.phase) {
       annoncer(s.msg);
+      if (s.gain[eq] > s.gain[1 - eq]) suivre('donne');
       if (s.phase === 'end') gagner(s.gain[eq] > s.gain[1 - eq] ? 25 : 10);
     }
   }
@@ -437,11 +555,13 @@ function afficher(s) {
     const gagne = s.score[eq] > s.score[1 - eq];
     msg += gagne ? ' Partie gagnée !' : ' Partie perdue.';
     if (p && p.phase !== 'over') {
-      if (profil) { profil.jouees++; if (gagne) profil.gagnees++; sauver(); }
-      if (gagne) confettis();
+      if (profil) { profil.jouees++; if (gagne) profil.gagnees++; sauver(); suivre('partie'); if (gagne) suivre('victoire'); }
+      if (gagne) { confettis(); [523, 659, 784, 1047].forEach((f, i) => son(f, .25, i * .14)); }
       recompense(gagne ? 'Victoire !' : 'Partie terminée', gagne ? 150 : 50);
     }
-    if (s.host) bouton('Rejouer', () => envoyer({ t: 'start' }));
+    if (dernierMode === 'bots' || dernierMode === 'quick') bouton('🔁 Rejouer', () => { const m = dernierMode; quitter(); connecter(m); });
+    else if (s.host) bouton('🔁 Rejouer', () => envoyer({ t: 'start' }));
+    bouton('🏠 Menu', quitter);
   }
   $('msg').textContent = msg;
   if (nouvelle && !calme) finDonne = Date.now() + 5200;

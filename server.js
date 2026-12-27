@@ -2,10 +2,51 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 
 const web = http.createServer((q, r) => {
+  if (q.url === '/profil' && q.method === 'POST') {
+    let corps = '';
+    q.on('data', d => { corps += d; if (corps.length > 8000) q.destroy(); });
+    q.on('end', async () => {
+      try {
+        const { pid, data } = JSON.parse(corps);
+        if (!/^[\w-]{10,60}$/.test(pid)) throw 0;
+        if (data) await db('SET', 'profil:' + pid, JSON.stringify(data));
+        r.end(data ? '{}' : (await db('GET', 'profil:' + pid)) || 'null');
+      } catch { r.writeHead(400); r.end('null'); }
+    });
+    return;
+  }
+  if (q.url === '/classement') {
+    r.writeHead(200, { 'Content-Type': 'application/json' });
+    return r.end(JSON.stringify([...classement.values()].sort((a, b) => b.points - a.points).slice(0, 50)));
+  }
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(path.join(__dirname, 'index.html')).pipe(r);
 });
 const rooms = new Map();
+let classement = new Map();
+const BASE = process.env.UPSTASH_REDIS_REST_URL, CLE = process.env.UPSTASH_REDIS_REST_TOKEN;
+const memoire = new Map();
+async function db(...cmd) {
+  if (!BASE) return cmd[0] === 'SET' ? memoire.set(cmd[1], cmd[2]) : memoire.get(cmd[1]);
+  const r = await fetch(BASE, { method: 'POST', headers: { Authorization: 'Bearer ' + CLE }, body: JSON.stringify(cmd) });
+  if (!r.ok) throw new Error('Base de données : ' + r.status);
+  return (await r.json()).result;
+}
+let charge = false;
+const charger = () => db('GET', 'classement').then(v => { if (v) classement = new Map(JSON.parse(v)); charge = true; })
+  .catch(e => { console.error(e.message); setTimeout(charger, 10000); });
+charger();
+function noter(R) {
+  const humains = R.seats.filter(p => p && p.ws && p.pid), gagnant = R.score[0] > R.score[1] ? 0 : 1;
+  R.seats.forEach((p, i) => {
+    if (!humains.includes(p)) return;
+    const j = classement.get(p.pid) || { points: 0, v: 0, n: 0 };
+    j.nom = p.name; j.av = p.av; j.n++;
+    if (i % 2 === gagnant) { j.v++; j.points += humains.length > 1 ? 3 : 1; }
+    classement.set(p.pid, j);
+  });
+  if (charge) db('SET', 'classement', JSON.stringify([...classement])).catch(e => console.error(e.message));
+}
 
 // Carte = 0..31 : couleur = c>>3, rang = c&7 (7,8,9,10,V,D,R,A)
 const FORCE = [0,1,2,6,3,4,5,7], FORCE_A = [0,1,6,4,7,2,3,5];
@@ -32,11 +73,24 @@ function deal(R) {
   for (let i = 31; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; }
   R.hands = [0,1,2,3].map(() => d.splice(0, 5));
   Object.assign(R, { up: d.pop(), deck: d, phase: 'bid', turn: (R.dealer + 1) % 4, passes: 0,
-    trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1 });
+    trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1, ann: [0,0], vus: [] });
 }
 
 const PHRASES = ['Bonjour !','Bien joué !','Merci partenaire','Désolé…','À toi de jouer','Oh là là !','Belle donne','Bonne partie !'];
 const dire = (R, s, text) => R.seats.forEach(p => p && p.ws && send(p.ws, { t: 'chat', from: s, text }));
+
+function annonces(h, atout) {
+  const a = [];
+  for (let c = 0; c < 4; c++) for (let k = 0, n = 0; k <= 8; k++) {
+    if (k < 8 && h.includes(c * 8 + k)) { n++; continue; }
+    if (n >= 3) { const pts = n >= 5 ? 100 : n === 4 ? 50 : 20; a.push({ pts, force: pts * 100 + (k - 1) * 2 + (c === atout), nom: n >= 5 ? 'Cent' : n === 4 ? 'Cinquante' : 'Tierce' }); }
+    n = 0;
+  }
+  [4, 2, 7, 3, 6, 5].forEach((r, i) => {
+    if ([0,1,2,3].every(c => h.includes(c * 8 + r))) { const pts = r === 4 ? 200 : r === 2 ? 150 : 100; a.push({ pts, force: pts * 100 + 60 - i, nom: 'Carré' }); }
+  });
+  return a;
+}
 
 function bid(R, s, color) {
   if (color === null) {
@@ -53,12 +107,22 @@ function bid(R, s, color) {
     if (h.includes(color * 8 + 5) && h.includes(color * 8 + 6)) R.belote = i % 2;
   });
   R.phase = 'play'; R.turn = (R.dealer + 1) % 4;
+  const toutes = R.hands.map(h => annonces(h, color)), forces = toutes.map(a => Math.max(0, ...a.map(x => x.force)));
+  const fort = Math.max(...forces);
+  if (fort) {
+    const camp = forces.indexOf(fort) % 2;
+    toutes.forEach((a, i) => {
+      if (i % 2 !== camp || !a.length) return;
+      R.ann[camp] += a.reduce((n, x) => n + x.pts, 0);
+      setTimeout(() => dire(R, i, a.map(x => x.nom + ' ' + x.pts).join(', ')), 2600);
+    });
+  }
 }
 
 function play(R, s, c) {
   if (!legal(R, s).includes(c)) return;
   R.hands[s] = R.hands[s].filter(x => x !== c);
-  R.trick.push({ p: s, c });
+  R.trick.push({ p: s, c }); R.vus.push(c);
   if (R.trick.length < 4) { R.turn = (s + 1) % 4; return; }
   R.phase = 'pause'; R.turn = -1;
   R.timer = setTimeout(() => {
@@ -72,15 +136,17 @@ function play(R, s, c) {
 
 function finish(R) {
   const a = R.taker % 2, d = 1 - a, bel = [0,1].map(t => R.belote === t ? 20 : 0);
-  let gain = [0,1].map(t => R.pts[t] + bel[t]), text;
+  const plus = [0,1].map(t => bel[t] + R.ann[t]);
+  let gain = [0,1].map(t => R.pts[t] + plus[t]), text;
   const capot = R.tricks.indexOf(8);
-  if (capot >= 0) { gain = bel.slice(); gain[capot] += 252; text = 'Capot !'; }
-  else if (gain[a] <= gain[d]) { gain[d] = 162 + bel[d]; gain[a] = bel[a]; text = 'Contrat chuté'; }
+  if (capot >= 0) { gain = plus.slice(); gain[capot] += 252; text = 'Capot !'; }
+  else if (gain[a] <= gain[d]) { gain[d] = 162 + bel[d] + R.ann[0] + R.ann[1]; gain[a] = bel[a]; text = 'Contrat chuté'; }
   else text = 'Contrat réussi';
   R.score = R.score.map((v, t) => v + gain[t]);
   R.msg = text; R.gain = gain; R.turn = -1;
   const over = Math.max(...R.score) >= 500 && R.score[0] !== R.score[1];
   R.phase = over ? 'over' : 'end';
+  if (over) noter(R);
   if (!over) R.timer = setTimeout(() => { R.dealer = (R.dealer + 1) % 4; R.msg = ''; deal(R); update(R); }, 6000);
 }
 
@@ -93,7 +159,12 @@ function bot(R) {
     const col = options.sort((x, y) => value(y) - value(x))[0];
     return bid(R, s, value(col) >= (R.passes < 4 ? 70 : 62) ? col : null);
   }
-  const ok = legal(R, s), t = R.trump;
+  const ok = legal(R, s), t = R.trump, niveau = R.niveau ?? 1;
+  if (niveau === 0 && Math.random() < .45) return play(R, s, ok[Math.random() * ok.length | 0]);
+  if (niveau === 2 && !R.trick.length) {
+    const maitre = ok.find(c => suit(c) !== t && [0,1,2,3,4,5,6,7].every(k => FORCE[k] <= FORCE[rank(c)] || R.vus.includes(suit(c) * 8 + k)));
+    if (maitre !== undefined) return play(R, s, maitre);
+  }
   const low = [...ok].sort((x, y) => points(x, t) - points(y, t) || power(x, t, suit(x)) - power(y, t, suit(y)));
   if (!R.trick.length) {
     const jack = R.taker % 2 === s % 2 && ok.find(c => c === t * 8 + 4);
@@ -150,12 +221,12 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
       const token = String(m.token);
       let i = room ? room.seats.findIndex(p => p && p.token === token) : -1;
       if (m.mode === 'code' && !room) return send(ws, { t: 'error', text: 'Table introuvable. Vérifiez le code.' });
-      if (m.mode === 'bots' || m.mode === 'create') room = create(false);
+      if (m.mode === 'bots' || m.mode === 'create') { room = create(false); room.niveau = [0,1,2].includes(m.niveau) ? m.niveau : 1; }
       if (m.mode === 'quick') room = [...rooms.values()].find(x => x.public && x.phase === 'lobby' && x.seats.includes(null)) || create(true);
       if (i < 0) i = room.seats.indexOf(null);
       if (i < 0) return send(ws, { t: 'error', text: 'Cette table est complète.' });
       R = room; clearTimeout(R.trash);
-      me = R.seats[i] = { ws, token, name: String(m.name || 'Joueur').slice(0, 16) };
+      me = R.seats[i] = { ws, token, name: String(m.name || 'Joueur').slice(0, 16), pid: String(m.pid || '').slice(0, 40), av: String(m.av || '').slice(0, 8) };
       if (m.mode === 'bots') return start(R);
       if (m.mode === 'quick' && !R.auto) R.auto = setTimeout(() => start(R), 20000);
       if (R.public && !R.seats.includes(null) && R.phase === 'lobby') return start(R);
@@ -164,6 +235,13 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
     if (!R) return;
     const s = R.seats.indexOf(me);
     if (s < 0) return;
+    if (m.t === 'quit') {
+      R.seats[s] = null;
+      if (R.seats.some(human)) update(R);
+      else { [R.timer, R.botTimer, R.auto].forEach(clearTimeout); rooms.delete(R.code); }
+      R = me = null;
+      return;
+    }
     if (m.t === 'chat') {
       if (PHRASES[m.i] && !(Date.now() - me.parle < 3000)) { me.parle = Date.now(); dire(R, s, PHRASES[m.i]); }
       return;
