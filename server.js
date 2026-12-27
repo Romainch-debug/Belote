@@ -75,7 +75,7 @@ function finish(R) {
   else text = 'Contrat réussi';
   R.score = R.score.map((v, t) => v + gain[t]);
   R.msg = text; R.gain = gain; R.turn = -1;
-  const over = Math.max(...R.score) >= 1000 && R.score[0] !== R.score[1];
+  const over = Math.max(...R.score) >= 500 && R.score[0] !== R.score[1];
   R.phase = over ? 'over' : 'end';
   if (!over) R.timer = setTimeout(() => { R.dealer = (R.dealer + 1) % 4; R.msg = ''; deal(R); update(R); }, 6000);
 }

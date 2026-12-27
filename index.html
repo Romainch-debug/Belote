@@ -1,28 +1,45 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Belote en ligne</title>
+<title>Le Dix de Der, belote en ligne</title>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--tapis:#1f4e8c;--nuit:#132849;--carte:#fffdf7;--or:#f2b632;--rouge:#c0262d}
+:root{--nuit:#0f2140;--tapis:#1f5a9e;--carte:#fffdf7;--or:#f4b83a;--rouge:#c4232b}
 *{box-sizing:border-box}
-body{margin:0;font-family:Figtree,sans-serif;background:var(--nuit);color:var(--carte);min-height:100vh}
-main{max-width:760px;margin:auto;padding:16px}
-h1{font:2.4rem 'Young Serif',serif;margin:24px 0}
-button,input{font:inherit;padding:12px 16px;border-radius:8px;border:0}
-button{background:var(--or);color:var(--nuit);font-weight:700;cursor:pointer}
-.menu{display:grid;gap:12px;max-width:340px}
-#table{background:var(--tapis);border:8px solid #0b1a33;border-radius:32px;padding:12px;display:grid;grid-template:auto 210px auto/1fr 2fr 1fr;text-align:center;align-items:center}
-.n{padding:6px}.n.actif{background:var(--or);color:var(--nuit);border-radius:8px}
-#pli{position:relative;height:100%}
-.c{width:58px;height:86px;background:var(--carte);color:#111;border-radius:6px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font:1.3rem 'Young Serif',serif;line-height:1.2;padding:0}
-.c.r{color:var(--rouge)}
-.c:disabled{opacity:.45;cursor:default}
-#pli .c{position:absolute;left:calc(50% - 29px);top:calc(50% - 43px)}
-#main{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0;min-height:86px}
-#actions{text-align:center;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+body{margin:0;font-family:Figtree,sans-serif;background:radial-gradient(circle at 50% 0,#244a80,var(--nuit) 70%) fixed;color:var(--carte);min-height:100vh;overflow-x:hidden}
+main{max-width:680px;margin:auto;padding:12px}
+h1{font:2.3rem 'Young Serif',serif;color:var(--or);text-align:center;margin:18px 0}
+button,input{font:inherit;padding:13px 16px;border-radius:10px;border:0}
+button{background:var(--or);color:var(--nuit);font-weight:700;cursor:pointer;box-shadow:0 3px 0 #9a6f12}
+button:active{transform:translateY(3px);box-shadow:none}
+.menu{display:grid;gap:12px;max-width:340px;margin:auto}
 [hidden]{display:none!important}
-</style></head><body><main>
-<h1>Belote en ligne</h1>
+#charge{position:fixed;inset:0;background:var(--nuit);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+.eventail{display:flex}.eventail .c{margin:0 -14px;transform-origin:50% 160%;animation:ev 1.4s ease-in-out infinite alternate}
+@keyframes ev{from{transform:rotate(0)}to{transform:rotate(var(--a))}}
+.barre{width:200px;height:8px;background:#ffffff22;border-radius:8px;overflow:hidden}
+.barre::after{content:"";display:block;height:100%;width:40%;background:var(--or);animation:br 1s ease-in-out infinite}
+@keyframes br{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+#table{background:radial-gradient(ellipse,#2b72c2,var(--tapis) 75%);border:7px solid #6b4423;border-radius:44px;padding:10px;display:grid;grid-template:auto 230px auto/1fr 1.6fr 1fr;place-items:center;text-align:center;box-shadow:0 10px 30px #0008,inset 0 0 0 2px #f4b83a66}
+.n{font-size:.85rem;padding:6px 10px;border-radius:20px;background:#0006}
+.n.actif{background:var(--or);color:var(--nuit);animation:pouls 1s infinite alternate}
+@keyframes pouls{to{box-shadow:0 0 0 7px #f4b83a44}}
+#pli{position:relative;width:100%;height:100%}
+.c{width:56px;height:84px;flex:none;background:var(--carte);color:#111;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:1.2rem 'Young Serif',serif;line-height:1.1;padding:0;box-shadow:0 3px 8px #0007;border:1px solid #0002}
+.c b{font-size:2rem;font-weight:400}.c.r{color:var(--rouge)}
+.dos{background:repeating-linear-gradient(45deg,#c4232b 0 5px,#8f171e 5px 10px);border:3px solid var(--carte)}
+#pli .c{position:absolute;left:calc(50% - 28px);top:calc(50% - 42px)}
+#main{display:flex;justify-content:center;padding:22px 0 8px;min-height:120px}
+#main .c{margin:0 -5px;transition:transform .2s}
+#main .c:disabled{filter:brightness(.6);cursor:default;box-shadow:0 3px 8px #0007}
+#main .c:not(:disabled):hover{transform:translateY(-14px)!important}
+#actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#banniere{position:fixed;top:38%;left:0;right:0;text-align:center;font:2.2rem 'Young Serif',serif;color:var(--or);text-shadow:0 3px 12px #000;pointer-events:none;z-index:10;opacity:0}
+.vol{position:fixed;z-index:15;pointer-events:none}
+.info{text-align:center}
+</style></head><body>
+<div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
+<main>
+<h1>Le Dix de Der</h1>
 <section id="accueil" class="menu">
   <input id="nom" placeholder="Votre pseudo" maxlength="16">
   <button data-mode="bots">Jouer contre des bots</button>
@@ -32,92 +49,158 @@ button{background:var(--or);color:var(--nuit);font-weight:700;cursor:pointer}
   <button data-mode="code">Rejoindre la table</button>
 </section>
 <section id="jeu" hidden>
-  <p id="info"></p>
-  <div id="table">
-    <i></i><div class="n" id="n2"></div><i></i>
-    <div class="n" id="n3"></div><div id="pli"></div><div class="n" id="n1"></div>
-    <i></i><div class="n" id="n0"></div><i></i>
-  </div>
-  <p id="msg" aria-live="polite" style="text-align:center"></p>
+  <p id="info" class="info"></p>
+  <div id="table"><i></i><div class="n" id="n2"></div><i></i><div class="n" id="n3"></div><div id="pli"></div><div class="n" id="n1"></div><i></i><div class="n" id="n0"></div><i></i></div>
+  <p id="msg" class="info" aria-live="polite"></p>
   <div id="actions"></div>
   <div id="main"></div>
 </section>
 </main>
+<div id="banniere"></div>
 <script>
 const $ = id => document.getElementById(id);
 const COUL = ['♠','♥','♦','♣'], RANG = ['7','8','9','10','V','D','R','A'];
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const token = sessionStorage.token || (sessionStorage.token = Math.random().toString(36).slice(2) + Date.now());
-let ws, code = '';
+let ws, code = '', avant = null;
 $('nom').value = localStorage.nom || '';
 $('code').value = new URLSearchParams(location.search).get('table') || '';
+
+function creer(classe, html = '') { const e = document.createElement('div'); e.className = classe; e.innerHTML = html; return e; }
+function carte(c, clic) {
+  const col = c >> 3, e = document.createElement(clic ? 'button' : 'div');
+  e.className = 'c' + (col === 1 || col === 2 ? ' r' : '');
+  e.innerHTML = RANG[c & 7] + '<b>' + COUL[col] + '</b>';
+  if (clic) e.onclick = clic;
+  return e;
+}
+[31, 12, 22, 4].forEach((c, i) => { const e = carte(c); e.style.setProperty('--a', (i - 1.5) * 18 + 'deg'); $('ev').append(e); });
+const debut = Date.now();
+const fermer = () => setTimeout(() => $('charge').hidden = true, Math.max(0, 1600 - (Date.now() - debut)));
+fermer();
+
+const anime = (el, images, options) => calme ? null : el.animate(images, { duration: 450, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards', ...options });
+const centre = el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+const depuis = (el, cible) => { const a = centre(el), b = centre(cible); return `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)`; };
+
+function voler(el, de, vers, delai) {
+  if (calme) return;
+  const a = centre(de), b = centre(vers);
+  el.classList.add('vol');
+  Object.assign(el.style, { position: 'fixed', left: a[0] - 28 + 'px', top: a[1] - 42 + 'px', margin: 0 });
+  document.body.append(el);
+  el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${b[0] - a[0]}px,${b[1] - a[1]}px) rotate(360deg) scale(.6)`, opacity: .8 }],
+    { duration: 500, delay: delai, easing: 'ease-in-out', fill: 'both' }).onfinish = () => el.remove();
+}
+function annoncer(texte) {
+  $('banniere').textContent = texte;
+  $('banniere').animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0, transform: 'translateY(-30px)' }], 1800);
+}
+function confettis() {
+  if (calme) return;
+  for (let i = 0; i < 70; i++) {
+    const e = creer('vol');
+    Object.assign(e.style, { left: Math.random() * 100 + 'vw', top: '-12px', width: '8px', height: '14px', background: ['#f4b83a', '#c4232b', '#fffdf7', '#4ea3ff'][i % 4] });
+    document.body.append(e);
+    e.animate([{ transform: 'none' }, { transform: `translateY(110vh) rotate(${Math.random() * 900}deg)` }],
+      { duration: 1800 + Math.random() * 1500, delay: Math.random() * 600, fill: 'both' }).onfinish = () => e.remove();
+  }
+}
 
 const envoyer = o => ws.readyState === 1 && ws.send(JSON.stringify(o));
 function connecter(mode) {
   localStorage.nom = $('nom').value;
+  $('charge').hidden = false; $('attente').textContent = 'Connexion à la table…';
   ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
   ws.onopen = () => envoyer({ t: 'join', mode, token, name: $('nom').value, code: code || $('code').value.trim() });
   ws.onmessage = e => {
     const s = JSON.parse(e.data);
+    $('charge').hidden = true;
     if (s.t === 'error') { alert(s.text); code = ''; ws.onclose = null; ws.close(); $('accueil').hidden = false; $('jeu').hidden = true; return; }
     code = s.code; afficher(s);
   };
-  ws.onclose = () => { $('msg').textContent = 'Connexion perdue, reconnexion…'; setTimeout(() => connecter('code'), 2000); };
+  ws.onclose = () => { $('charge').hidden = true; $('msg').textContent = 'Connexion perdue, reconnexion…'; setTimeout(() => connecter('code'), 2000); };
 }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => connecter(b.dataset.mode));
 
-function carte(c, clic, actif) {
-  const e = document.createElement(clic ? 'button' : 'span'), col = c >> 3;
-  e.className = 'c' + (col === 1 || col === 2 ? ' r' : '');
-  e.innerHTML = RANG[c & 7] + '<br>' + COUL[col];
-  if (clic) { e.disabled = !actif; e.onclick = clic; }
-  return e;
-}
 function bouton(texte, action) {
   const b = document.createElement('button');
   b.textContent = texte; b.onclick = action; $('actions').append(b);
 }
 
 function afficher(s) {
+  const p = avant; avant = s;
   $('accueil').hidden = true; $('jeu').hidden = false;
-  const equipe = s.you % 2;
-  $('info').textContent = `Table ${s.code}. Nous ${s.score[equipe]}, eux ${s.score[1 - equipe]}.` +
-    (s.trump != null ? ` Atout ${COUL[s.trump]}, pris par ${s.names[s.taker]}.` : '');
-  for (let r = 0; r < 4; r++) {
-    const i = (s.you + r) % 4, el = $('n' + r);
-    el.textContent = (s.phase === 'lobby' && s.free[i] ? 'Place libre' : s.names[i]) + (r === 2 ? ' (partenaire)' : '') +
-      (s.counts ? `, ${s.counts[i]} cartes` : '');
+  const eq = s.you % 2, siege = i => $('n' + (i - s.you + 4) % 4);
+  $('info').textContent = `Table ${s.code}, partie en 500. Nous ${s.score[eq]}, eux ${s.score[1 - eq]}.` +
+    (s.trump != null ? ` Atout ${COUL[s.trump]} (${s.names[s.taker]}).` : '');
+  for (let i = 0; i < 4; i++) {
+    const el = siege(i);
+    el.textContent = (s.phase === 'lobby' && s.free[i] ? 'Place libre' : s.names[i]) + (i % 2 === eq && i !== s.you ? ' 🤝' : '') +
+      (s.counts ? ` · ${s.counts[i]}` : '');
     el.classList.toggle('actif', s.turn === i && s.phase !== 'lobby');
+  }
+
+  const nouvelle = s.phase === 'bid' && (!p || p.phase !== 'bid' || String(p.hand) !== String(s.hand));
+  const complement = p && p.phase === 'bid' && s.phase === 'play';
+  if (nouvelle || complement) {
+    for (let k = 0; k < 12; k++) voler(creer('c dos'), $('pli'), siege((s.you + k + 1) % 4), k * 90);
+  }
+
+  // Cartes du pli : seules les nouvelles sont animées
+  const vues = p ? p.trick.map(x => x.c) : [];
+  if (p && p.trick.length === 4 && !s.trick.length) {
+    p.trick.forEach(x => voler(carte(x.c), $('pli'), siege(s.turn >= 0 ? s.turn : s.taker), 0));
   }
   $('pli').replaceChildren(...s.trick.map(x => {
     const e = carte(x.c), r = (x.p - s.you + 4) % 4;
-    e.style.transform = `translate(${[0,48,0,-48][r]}px,${[48,0,-48,0][r]}px)`;
+    const fin = `translate(${[0, 50, 0, -50][r]}px,${[52, 0, -52, 0][r]}px) rotate(${[0, -8, 4, 8][r]}deg)`;
+    e.style.transform = fin;
+    if (!vues.includes(x.c)) requestAnimationFrame(() => anime(e, [{ transform: depuis(siege(x.p), $('pli')) + ' scale(.5)' }, { transform: fin }]));
     return e;
   }));
+
   $('actions').replaceChildren();
-  $('main').replaceChildren(...[...s.hand].sort((a, b) => a - b).map(c =>
-    carte(c, () => envoyer({ t: 'play', c }), s.legal.includes(c))));
+  const tri = [...s.hand].sort((a, b) => a - b), n = tri.length;
+  $('main').replaceChildren(...tri.map((c, i) => {
+    const e = carte(c, () => envoyer({ t: 'play', c })), d = i - (n - 1) / 2;
+    e.disabled = s.phase === 'play' && !s.legal.includes(c);
+    e.style.transform = `translateY(${d * d * 1.5}px) rotate(${d * 3.5}deg)`;
+    if (nouvelle || (complement && !p.hand.includes(c)))
+      anime(e, [{ transform: 'translateY(-260px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: 300 + i * 120 });
+    return e;
+  }));
+
   let msg = s.msg || '';
+  if (complement) annoncer(`${s.names[s.taker]} prend à ${COUL[s.trump]}`);
   if (s.phase === 'lobby') {
     msg = 'En attente des joueurs. Les places libres seront prises par des bots.';
     bouton('Copier le lien d’invitation', () => {
       const lien = location.origin + '/?table=' + s.code;
-      navigator.clipboard?.writeText(lien).catch(() => {}); prompt('Lien à envoyer à vos amis', lien);
+      navigator.clipboard.writeText(lien).then(() => annoncer('Lien copié'), () => prompt('Lien à envoyer', lien));
     });
     bouton('Changer de place', () => envoyer({ t: 'swap' }));
     if (s.host) bouton('Lancer la partie', () => envoyer({ t: 'start' }));
   }
   if (s.phase === 'bid') {
-    $('pli').replaceChildren(carte(s.up));
+    const retournee = carte(s.up);
+    $('pli').replaceChildren(retournee);
+    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 1000, duration: 700 });
     if (s.turn === s.you) {
       msg = 'À vous de parler';
-      [0,1,2,3].filter(c => s.first ? c === s.up >> 3 : c !== s.up >> 3)
+      [0, 1, 2, 3].filter(c => s.first ? c === s.up >> 3 : c !== s.up >> 3)
         .forEach(c => bouton('Prendre à ' + COUL[c], () => envoyer({ t: 'bid', color: c })));
       bouton('Passer', () => envoyer({ t: 'bid', color: null }));
     }
   }
-  if (s.phase === 'end' || s.phase === 'over') msg += `. Nous +${s.gain[equipe]}, eux +${s.gain[1 - equipe]}.`;
+  if (s.phase === 'end' || s.phase === 'over') {
+    msg += `. Nous +${s.gain[eq]}, eux +${s.gain[1 - eq]}.`;
+    if (p && p.phase !== s.phase) annoncer(s.msg);
+  }
   if (s.phase === 'over') {
-    msg += s.score[equipe] > s.score[1 - equipe] ? ' Partie gagnée !' : ' Partie perdue.';
+    const gagne = s.score[eq] > s.score[1 - eq];
+    msg += gagne ? ' Partie gagnée !' : ' Partie perdue.';
+    if (p && p.phase !== 'over' && gagne) confettis();
     if (s.host) bouton('Rejouer', () => envoyer({ t: 'start' }));
   }
   $('msg').textContent = msg;
