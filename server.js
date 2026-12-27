@@ -35,15 +35,19 @@ function deal(R) {
     trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1 });
 }
 
+const PHRASES = ['Bonjour !','Bien joué !','Merci partenaire','Désolé…','À toi de jouer','Oh là là !','Belle donne','Bonne partie !'];
+const dire = (R, s, text) => R.seats.forEach(p => p && p.ws && send(p.ws, { t: 'chat', from: s, text }));
+
 function bid(R, s, color) {
   if (color === null) {
-    R.passes++; R.turn = (s + 1) % 4;
+    dire(R, s, 'Je passe'); R.passes++; R.turn = (s + 1) % 4;
     if (R.passes === 8) { R.dealer = (R.dealer + 1) % 4; deal(R); R.msg = 'Tout le monde passe : nouvelle donne'; }
     return;
   }
   const first = R.passes < 4;
   if (first ? color !== suit(R.up) : ![0,1,2,3].includes(color) || color === suit(R.up)) return;
   R.trump = color; R.taker = s; R.msg = '';
+  dire(R, s, 'Je prends ' + ['♠','♥','♦','♣'][color]);
   R.hands.forEach((h, i) => {
     if (i === s) h.push(R.up, ...R.deck.splice(0, 2)); else h.push(...R.deck.splice(0, 3));
     if (h.includes(color * 8 + 5) && h.includes(color * 8 + 6)) R.belote = i % 2;
@@ -63,7 +67,7 @@ function play(R, s, c) {
     R.tricks[team]++; R.last = { trick: R.trick.slice(), w }; R.trick = []; R.turn = w; R.phase = 'play';
     if (!R.hands[0].length) { R.pts[team] += 10; finish(R); }
     update(R);
-  }, 1500);
+  }, 2600);
 }
 
 function finish(R) {
@@ -120,7 +124,7 @@ function update(R) {
   }));
   clearTimeout(R.botTimer);
   if ((R.phase === 'bid' || R.phase === 'play') && !human(R.seats[R.turn]))
-    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' && !R.passes ? 3400 : 900);
+    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' ? (R.passes ? 1700 : 3000) : 1400);
 }
 
 function create(isPublic) {
@@ -160,6 +164,10 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
     if (!R) return;
     const s = R.seats.indexOf(me);
     if (s < 0) return;
+    if (m.t === 'chat') {
+      if (PHRASES[m.i] && !(Date.now() - me.parle < 3000)) { me.parle = Date.now(); dire(R, s, PHRASES[m.i]); }
+      return;
+    }
     const host = s === R.seats.findIndex(human);
     if (m.t === 'start' && host) return start(R);
     if (m.t === 'swap' && R.phase === 'lobby') {
