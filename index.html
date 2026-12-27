@@ -59,17 +59,43 @@ aside>*{flex:none}
 #phrases{position:fixed;left:6px;bottom:6px;z-index:12;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#06101ff5;border:2px solid var(--or);border-radius:14px;padding:8px}
 #phrases button{font-size:.8rem;padding:8px}
 .bulle{position:fixed;z-index:13;background:#fff;color:#0b1830;font-weight:700;border-radius:14px;padding:7px 12px;white-space:nowrap;box-shadow:0 4px 12px #0008;pointer-events:none}
+h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
+.panneau{background:#06101fcc;border:2px solid #f4c04e88;border-radius:20px;padding:16px;text-align:center;box-shadow:0 10px 30px #0008}
+#profil{max-width:440px;margin:auto}#profil:not([hidden]){display:grid;gap:10px}
+#avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#avatars button{font-size:1.8rem;background:#fff2;box-shadow:none;border:3px solid transparent}
+#avatars button.choisi{border-color:var(--or);background:#f4c04e44;transform:scale(1.08)}
+#accueil:not([hidden]){display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px}
+#monavatar{font-size:3.5rem;width:90px;height:90px;margin:auto;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffe29a,#e5a52a)}
+#choix{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tuile{position:relative;overflow:hidden;min-height:105px;border-radius:20px;padding:14px;font-size:1.15rem;color:#fff;background:linear-gradient(140deg,#24956b,#0c4a39);border:2px solid #f4c04e;box-shadow:0 6px 0 #0006}
+.tuile::after{content:attr(data-s);position:absolute;right:-6px;bottom:-28px;font-size:6.5rem;opacity:.17;pointer-events:none}
+.tuile small{display:block;font-weight:400;font-size:.8rem;margin-top:4px}
+.t2{background:linear-gradient(140deg,#c73a42,#6e111a)}.t3{background:linear-gradient(140deg,#3479cc,#143462)}
+.t4{background:linear-gradient(140deg,#7a52b3,#33205a);display:flex;flex-direction:column;justify-content:center;gap:8px}
+.t4 input,.t4 button{position:relative;z-index:1;width:100%;padding:8px}
+@media(orientation:portrait){#accueil:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
 <div id="tourne"><b>📱</b><p>Tournez votre téléphone pour jouer en paysage</p></div>
 <main>
 <h1>Le Dix de Der</h1>
-<section id="accueil" class="menu">
+<section id="profil" class="panneau" hidden>
+<h2>Créez votre profil</h2>
+<div id="avatars"></div>
 <input id="nom" placeholder="Votre pseudo" maxlength="16">
-<button data-mode="bots">Jouer contre des bots</button><button data-mode="quick">Partie rapide en ligne</button>
-<button data-mode="create">Inviter des amis</button><i></i>
-<input id="code" placeholder="Code d’une table" maxlength="5"><button data-mode="code">Rejoindre la table</button>
+<button id="valider">Enregistrer mon profil</button>
+<p>Il reste enregistré sur cet appareil.</p>
+</section>
+<section id="accueil" hidden>
+<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><button id="modifier">Modifier mon profil</button></div>
+<div id="choix">
+<button class="tuile" data-mode="bots" data-s="♠">🤖 Contre des bots<small>Une partie tout de suite</small></button>
+<button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie rapide<small>Contre des joueurs en ligne</small></button>
+<button class="tuile t3" data-mode="create" data-s="♦">👥 Inviter des amis<small>Table privée avec un lien</small></button>
+<div class="tuile t4" data-s="♣"><input id="code" placeholder="Code de la table" maxlength="5"><button data-mode="code">Rejoindre</button></div>
+</div>
 </section>
 <section id="jeu" hidden>
 <aside>
@@ -158,6 +184,34 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
   connecter(b.dataset.mode);
 });
 
+const AVATARS = ['🦊','🦁','🐺','🐻','🦉','🐸','🤠','👑'];
+let profil = null;
+try { profil = JSON.parse(localStorage.profil); } catch {}
+let choisi = profil ? profil.avatar : AVATARS[0];
+const sauver = () => { try { localStorage.profil = JSON.stringify(profil); } catch {} };
+function montrer(menu) {
+  $('accueil').hidden = !menu; $('profil').hidden = menu;
+  if (!menu) return;
+  $('nom').value = profil.nom;
+  $('monavatar').textContent = profil.avatar;
+  $('monnom').textContent = profil.nom;
+  $('stats').textContent = `${profil.jouees} parties terminées, ${profil.gagnees} gagnées`;
+}
+AVATARS.forEach(a => {
+  const b = document.createElement('button');
+  b.textContent = a; b.className = a === choisi ? 'choisi' : '';
+  b.onclick = () => { choisi = a; [...$('avatars').children].forEach(x => x.className = x === b ? 'choisi' : ''); };
+  $('avatars').append(b);
+});
+$('valider').onclick = () => {
+  const nom = $('nom').value.trim();
+  if (!nom) { $('nom').placeholder = 'Entrez un pseudo'; return $('nom').focus(); }
+  profil = { jouees: 0, gagnees: 0, ...profil, nom, avatar: choisi };
+  sauver(); montrer(true);
+};
+$('modifier').onclick = () => montrer(false);
+if (profil) montrer(true); else $('profil').hidden = false;
+
 function bouton(texte, action) {
   const b = document.createElement('button');
   b.textContent = texte; b.onclick = action; $('actions').append(b);
@@ -222,7 +276,7 @@ function afficher(s) {
     const el = siege(i), libre = s.phase === 'lobby' && s.free[i];
     const nom = libre ? 'Place libre' : s.names[i];
     const rond = document.createElement('em'), texte = document.createElement('span'), detail = document.createElement('small');
-    rond.textContent = libre ? '?' : nom[0].toUpperCase();
+    rond.textContent = libre ? '?' : i === s.you && profil ? profil.avatar : nom[0].toUpperCase();
     texte.textContent = nom;
     detail.textContent = (i === s.you ? 'Vous' : i % 2 === eq ? 'Partenaire' : 'Adversaire') +
       (s.taker === i ? ' ★ preneur' : '') + (s.phase !== 'lobby' && s.dealer === i ? ' · donne' : '');
@@ -283,7 +337,10 @@ function afficher(s) {
   if (s.phase === 'over') {
     const gagne = s.score[eq] > s.score[1 - eq];
     msg += gagne ? ' Partie gagnée !' : ' Partie perdue.';
-    if (p && p.phase !== 'over' && gagne) confettis();
+    if (p && p.phase !== 'over') {
+      if (profil) { profil.jouees++; if (gagne) profil.gagnees++; sauver(); }
+      if (gagne) confettis();
+    }
     if (s.host) bouton('Rejouer', () => envoyer({ t: 'start' }));
   }
   $('msg').textContent = msg;
