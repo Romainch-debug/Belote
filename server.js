@@ -67,7 +67,7 @@ function play(R, s, c) {
     R.tricks[team]++; R.last = { trick: R.trick.slice(), w }; R.trick = []; R.turn = w; R.phase = 'play';
     if (!R.hands[0].length) { R.pts[team] += 10; finish(R); }
     update(R);
-  }, 2600);
+  }, 1300);
 }
 
 function finish(R) {
@@ -124,7 +124,7 @@ function update(R) {
   }));
   clearTimeout(R.botTimer);
   if ((R.phase === 'bid' || R.phase === 'play') && !human(R.seats[R.turn]))
-    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' ? (R.passes ? 1900 : 6000) : 1400);
+    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' ? (R.passes ? 1900 : 6000) : 1100);
 }
 
 function create(isPublic) {
