@@ -51,24 +51,60 @@ progress{width:100%;height:6px;accent-color:var(--or)}
 #msg{position:absolute;left:0;right:0;top:22%;margin:0;text-align:center;font-weight:700;text-shadow:0 2px 4px #000;z-index:3}
 #banniere{position:fixed;top:36%;left:0;right:0;text-align:center;font:2.2rem 'Young Serif',serif;color:var(--or);text-shadow:0 3px 12px #000;pointer-events:none;z-index:10;opacity:0}
 .vol{position:fixed;z-index:15;pointer-events:none}
+#dernier{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:4px 0}
+.mini{background:#fffdf7;color:#15151c;border-radius:6px;padding:4px 0;font:1.15rem/1.1 'Young Serif',serif;border:2px solid transparent}
+.mini span{display:block;font-size:1.4rem}.mini.r{color:#c4232b}.mini.gagne{border-color:var(--or);box-shadow:0 0 8px var(--or)}
+aside>*{flex:none}
+#parler{padding:7px}
+#phrases{position:fixed;left:6px;bottom:6px;z-index:12;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#06101ff5;border:2px solid var(--or);border-radius:14px;padding:8px}
+#phrases button{font-size:.8rem;padding:8px}
+.bulle{position:fixed;z-index:13;background:#fff;color:#0b1830;font-weight:700;border-radius:14px;padding:7px 12px;white-space:nowrap;box-shadow:0 4px 12px #0008;pointer-events:none}
+h2{font-family:'Young Serif',serif;margin:4px 0;color:var(--or)}
+.panneau{background:#06101fcc;border:2px solid #f4c04e88;border-radius:20px;padding:16px;text-align:center;box-shadow:0 10px 30px #0008}
+#profil{max-width:440px;margin:auto}#profil:not([hidden]){display:grid;gap:10px}
+#avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#avatars button{font-size:1.8rem;background:#fff2;box-shadow:none;border:3px solid transparent}
+#avatars button.choisi{border-color:var(--or);background:#f4c04e44;transform:scale(1.08)}
+#accueil:not([hidden]){display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px}
+#monavatar{font-size:3.5rem;width:90px;height:90px;margin:auto;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffe29a,#e5a52a)}
+#choix{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tuile{position:relative;overflow:hidden;min-height:105px;border-radius:20px;padding:14px;font-size:1.15rem;color:#fff;background:linear-gradient(140deg,#24956b,#0c4a39);border:2px solid #f4c04e;box-shadow:0 6px 0 #0006}
+.tuile::after{content:attr(data-s);position:absolute;right:-6px;bottom:-28px;font-size:6.5rem;opacity:.17;pointer-events:none}
+.tuile small{display:block;font-weight:400;font-size:.8rem;margin-top:4px}
+.t2{background:linear-gradient(140deg,#c73a42,#6e111a)}.t3{background:linear-gradient(140deg,#3479cc,#143462)}
+.t4{background:linear-gradient(140deg,#7a52b3,#33205a);display:flex;flex-direction:column;justify-content:center;gap:8px}
+.t4 input,.t4 button{position:relative;z-index:1;width:100%;padding:8px}
+@media(orientation:portrait){#accueil:not([hidden]){grid-template-columns:1fr}}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
 <div id="tourne"><b>📱</b><p>Tournez votre téléphone pour jouer en paysage</p></div>
 <main>
 <h1>Le Dix de Der</h1>
-<section id="accueil" class="menu">
+<section id="profil" class="panneau" hidden>
+<h2>Créez votre profil</h2>
+<div id="avatars"></div>
 <input id="nom" placeholder="Votre pseudo" maxlength="16">
-<button data-mode="bots">Jouer contre des bots</button><button data-mode="quick">Partie rapide en ligne</button>
-<button data-mode="create">Inviter des amis</button><i></i>
-<input id="code" placeholder="Code d’une table" maxlength="5"><button data-mode="code">Rejoindre la table</button>
+<button id="valider">Enregistrer mon profil</button>
+<p>Il reste enregistré sur cet appareil.</p>
+</section>
+<section id="accueil" hidden>
+<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><button id="modifier">Modifier mon profil</button></div>
+<div id="choix">
+<button class="tuile" data-mode="bots" data-s="♠">🤖 Contre des bots<small>Une partie tout de suite</small></button>
+<button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie rapide<small>Contre des joueurs en ligne</small></button>
+<button class="tuile t3" data-mode="create" data-s="♦">👥 Inviter des amis<small>Table privée avec un lien</small></button>
+<div class="tuile t4" data-s="♣"><input id="code" placeholder="Code de la table" maxlength="5"><button data-mode="code">Rejoindre</button></div>
+</div>
 </section>
 <section id="jeu" hidden>
 <aside>
 <div class="scores"><div class="boite">Nous<strong id="s0">0</strong><progress id="p0" max="500" value="0"></progress></div><div class="boite">Eux<strong id="s1">0</strong><progress id="p1" max="500" value="0"></progress></div></div>
 <div class="boite" id="donne"></div>
 <div class="boite">Dernier pli<div id="dernier"></div><span id="gagnant"></span></div>
+<button id="parler">💬 Parler</button>
 <div class="boite" id="info"></div>
+<div id="phrases" hidden></div>
 </aside>
 <div id="zone">
 <div id="table"><div class="n" id="n0"></div><div class="n" id="n1"></div><div class="n" id="n2"></div><div class="n" id="n3"></div><div id="pli"></div><p id="msg" aria-live="polite"></p><div id="actions"></div></div>
@@ -136,6 +172,7 @@ function connecter(mode) {
   ws.onopen = () => envoyer({ t: 'join', mode, token, name: $('nom').value, code: code || $('code').value.trim() });
   ws.onmessage = e => {
     const s = JSON.parse(e.data);
+    if (s.t === 'chat') return bulle(s.from, s.text);
     $('charge').hidden = true;
     if (s.t === 'error') { alert(s.text); code = ''; ws.onclose = null; ws.close(); $('accueil').hidden = false; $('jeu').hidden = true; document.body.className = ''; return; }
     code = s.code; afficher(s);
@@ -147,6 +184,34 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
   connecter(b.dataset.mode);
 });
 
+const AVATARS = ['🦊','🦁','🐺','🐻','🦉','🐸','🤠','👑'];
+let profil = null;
+try { profil = JSON.parse(localStorage.profil); } catch {}
+let choisi = profil ? profil.avatar : AVATARS[0];
+const sauver = () => { try { localStorage.profil = JSON.stringify(profil); } catch {} };
+function montrer(menu) {
+  $('accueil').hidden = !menu; $('profil').hidden = menu;
+  if (!menu) return;
+  $('nom').value = profil.nom;
+  $('monavatar').textContent = profil.avatar;
+  $('monnom').textContent = profil.nom;
+  $('stats').textContent = `${profil.jouees} parties terminées, ${profil.gagnees} gagnées`;
+}
+AVATARS.forEach(a => {
+  const b = document.createElement('button');
+  b.textContent = a; b.className = a === choisi ? 'choisi' : '';
+  b.onclick = () => { choisi = a; [...$('avatars').children].forEach(x => x.className = x === b ? 'choisi' : ''); };
+  $('avatars').append(b);
+});
+$('valider').onclick = () => {
+  const nom = $('nom').value.trim();
+  if (!nom) { $('nom').placeholder = 'Entrez un pseudo'; return $('nom').focus(); }
+  profil = { jouees: 0, gagnees: 0, ...profil, nom, avatar: choisi };
+  sauver(); montrer(true);
+};
+$('modifier').onclick = () => montrer(false);
+if (profil) montrer(true); else $('profil').hidden = false;
+
 function bouton(texte, action) {
   const b = document.createElement('button');
   b.textContent = texte; b.onclick = action; $('actions').append(b);
@@ -154,14 +219,41 @@ function bouton(texte, action) {
 
 function distribuer(siege, you, complet) {
   if (calme) return;
-  const paquet = creer('paquet c dos'); $('pli').append(paquet);
-  anime(paquet, [{ rotate: '0deg' }, { rotate: '-14deg', translate: '-30px 0' }, { rotate: '14deg', translate: '30px 0' }, { rotate: '0deg' }], { duration: 350, iterations: 2 });
-  for (let k = 0; k < (complet ? 4 : 8); k++) {
-    const taille = complet ? 3 : k < 4 ? 3 : 2;
-    for (let j = 0; j < taille; j++) voler(creer('c dos'), $('pli'), siege((you + k + 1) % 4), 750 + k * 190 + j * 45);
+  const paquet = creer('paquet');
+  $('pli').append(paquet);
+  for (let i = 0; i < 12; i++) {
+    const d = creer('c dos'), cote = i % 2 ? 1 : -1;
+    paquet.append(d);
+    d.animate([{ transform: `translate(${-i}px,${-i}px)` }, { transform: `translate(${cote * 60}px,${-i}px) rotate(${cote * 14}deg)`, offset: .5 }, { transform: `translate(${-i}px,${-i}px)` }],
+      { duration: 350, delay: i * 12, iterations: complet ? 1 : 2, fill: 'both' });
   }
-  setTimeout(() => paquet.remove(), complet ? 1600 : 2300);
+  const debut = complet ? 450 : 850;
+  for (let k = 0; k < (complet ? 4 : 8); k++) {
+    const taille = complet || k < 4 ? 3 : 2;
+    for (let j = 0; j < taille; j++) voler(creer('c dos'), $('pli'), siege((you + k + 1) % 4), debut + k * 110 + j * 40);
+  }
+  setTimeout(() => paquet.remove(), complet ? 1000 : 1800);
 }
+
+function bulle(i, texte) {
+  if (!avant) return;
+  const rang = (i - avant.you + 4) % 4, r = $('n' + rang).getBoundingClientRect();
+  const e = creer('bulle');
+  e.textContent = texte;
+  document.body.append(e);
+  const x = [r.right + 8, r.left - e.offsetWidth - 8, r.right + 8, r.right + 8][rang];
+  const y = [r.top, r.top - e.offsetHeight - 6, r.top, r.top - e.offsetHeight - 6][rang];
+  Object.assign(e.style, { left: x + 'px', top: y + 'px' });
+  anime(e, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 250 });
+  setTimeout(() => e.remove(), 2500);
+}
+['Bonjour !','Bien joué !','Merci partenaire','Désolé…','À toi de jouer','Oh là là !','Belle donne','Bonne partie !'].forEach((t, i) => {
+  const b = document.createElement('button');
+  b.textContent = t;
+  b.onclick = () => { envoyer({ t: 'chat', i }); $('phrases').hidden = true; };
+  $('phrases').append(b);
+});
+$('parler').onclick = () => $('phrases').hidden = !$('phrases').hidden;
 
 function afficher(s) {
   const p = avant; avant = s;
@@ -173,14 +265,18 @@ function afficher(s) {
     ? `Atout <b style="font-size:1.5rem">${COUL[s.trump]}</b><br>Points : ${s.pts[eq]} à ${s.pts[1 - eq]}<br>Plis : ${s.tricks[eq]} à ${s.tricks[1 - eq]}`
     : 'Atout à choisir';
   $('info').textContent = `Table ${s.code}, en 500 points`;
-  $('dernier').replaceChildren(...(s.last ? s.last.trick.map(x => carte(x.c)) : []));
+  $('dernier').replaceChildren(...(s.last ? s.last.trick.map(x => {
+    const col = x.c >> 3, d = creer('mini' + (col === 1 || col === 2 ? ' r' : '') + (x.p === s.last.w ? ' gagne' : ''));
+    d.innerHTML = `<b>${RANG[x.c & 7]}</b><span>${COUL[col]}</span>`;
+    return d;
+  }) : []));
   $('gagnant').textContent = s.last ? 'Gagné par ' + s.names[s.last.w] : 'Aucun pour l’instant';
 
   for (let i = 0; i < 4; i++) {
     const el = siege(i), libre = s.phase === 'lobby' && s.free[i];
     const nom = libre ? 'Place libre' : s.names[i];
     const rond = document.createElement('em'), texte = document.createElement('span'), detail = document.createElement('small');
-    rond.textContent = libre ? '?' : nom[0].toUpperCase();
+    rond.textContent = libre ? '?' : i === s.you && profil ? profil.avatar : nom[0].toUpperCase();
     texte.textContent = nom;
     detail.textContent = (i === s.you ? 'Vous' : i % 2 === eq ? 'Partenaire' : 'Adversaire') +
       (s.taker === i ? ' ★ preneur' : '') + (s.phase !== 'lobby' && s.dealer === i ? ' · donne' : '');
@@ -208,7 +304,7 @@ function afficher(s) {
     e.disabled = s.phase === 'play' && !s.legal.includes(c);
     e.style.transform = `translateY(${d * d * 1.2}px) rotate(${d * 3}deg)`;
     if (nouvelle || (complement && !p.hand.includes(c)))
-      anime(e, [{ transform: 'translateY(-200px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: (nouvelle ? 1900 : 1200) + i * 110 });
+      anime(e, [{ transform: 'translateY(-200px) rotateY(180deg)', opacity: 0 }, { transform: e.style.transform, opacity: 1 }], { delay: (nouvelle ? 1400 : 900) + i * 70 });
     return e;
   }));
 
@@ -226,7 +322,7 @@ function afficher(s) {
   if (s.phase === 'bid') {
     const retournee = carte(s.up);
     $('pli').append(retournee);
-    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 2300, duration: 700 });
+    if (nouvelle) anime(retournee, [{ transform: 'rotateY(180deg) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 1800, duration: 500 });
     if (s.turn === s.you) {
       msg = 'À vous de parler';
       [0, 1, 2, 3].filter(c => s.first ? c === s.up >> 3 : c !== s.up >> 3)
@@ -241,7 +337,10 @@ function afficher(s) {
   if (s.phase === 'over') {
     const gagne = s.score[eq] > s.score[1 - eq];
     msg += gagne ? ' Partie gagnée !' : ' Partie perdue.';
-    if (p && p.phase !== 'over' && gagne) confettis();
+    if (p && p.phase !== 'over') {
+      if (profil) { profil.jouees++; if (gagne) profil.gagnees++; sauver(); }
+      if (gagne) confettis();
+    }
     if (s.host) bouton('Rejouer', () => envoyer({ t: 'start' }));
   }
   $('msg').textContent = msg;
