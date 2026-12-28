@@ -139,6 +139,7 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 .rang b{font-size:2rem}.rang i,#podium i{margin-left:auto;font-style:normal;opacity:.85}.rang.moi{scale:1.04;border-width:4px}
 #podium b{min-width:2rem;font-size:1.4rem}#podium em{font-style:normal;font-size:1.7rem}#podium u{text-decoration:none;font-size:1.5rem}
 #classement #podium li.top0{padding:20px 14px;font-size:1.25rem}
+.t2{grid-column:span 2}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -155,8 +156,7 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 <section id="accueil" hidden>
 <div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="rang">🏆 Classement</button> <button id="defis">🎯 Défis du jour</button> <button id="moncode">🔑 Mon code</button> <button id="muet">🔊</button> <button id="modifier">Modifier mon profil</button></div>
 <div id="choix">
-<button class="tuile" data-mode="bots" data-s="♠">🤖 Contre des bots<small>Une partie tout de suite</small></button>
-<button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie rapide<small>Contre des joueurs en ligne</small></button>
+<button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie en ligne<small>Trouver des joueurs</small></button>
 <button class="tuile t3" data-mode="create" data-s="♦">👥 Inviter des amis<small>Table privée avec un lien</small></button>
 <div class="tuile t4" data-s="♣"><input id="code" placeholder="Code de la table" maxlength="5"><button data-mode="code">Rejoindre</button><button data-mode="voir">👁 Regarder</button></div>
 </div>
@@ -353,7 +353,7 @@ function habiller() {
   st.setProperty('--d1', val('dos', 1)); st.setProperty('--d2', val('dos', 2));
   st.setProperty('--t1', val('tapis', 1)); st.setProperty('--t2', val('tapis', 2));
   st.setProperty('--cadre', val('cadre', 1)); st.setProperty('--bord', val('bord', 1));
-  $('solde').textContent = `${profil.titre} · Niveau ${1 + Math.floor(profil.xp / 200)} · 🪙 ${profil.pieces} · Bots : ${['débutants', 'confirmés', 'experts'][niveauBot()]}`;
+  $('solde').textContent = `${profil.titre} · Niveau ${1 + Math.floor(profil.xp / 200)} · 🪙 ${profil.pieces}`;
 }
 function gagner(n) { if (!profil || spectateur) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
 function recompense(titre, n) {
@@ -636,7 +636,8 @@ function afficher(s) {
   let msg = s.msg || '';
   if (complement && s.taker === s.you) suivre('prise');
   if (complement) annoncer(`${s.names[s.taker]} prend à ${COUL[s.trump]}`);
-  if (s.phase === 'lobby') {
+  if (s.phase === 'lobby' && s.public) msg = '🔎 Recherche de joueurs en ligne…';
+  else if (s.phase === 'lobby') {
     msg = 'En attente des joueurs (des bots complètent la table)';
     bouton('Copier le lien', () => {
       const lien = location.origin + '/?table=' + s.code;

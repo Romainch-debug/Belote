@@ -89,9 +89,30 @@ function legal(R, s) {
   return over(trumps);
 }
 
-function deal(R) {
+function melange() {
   const d = [...Array(32).keys()];
-  for (let i = 31; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; }
+  for (let i = 31; i > 0; i--) { const j = require('crypto').randomInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+const contraste = d => [0,1,2,3].reduce((total, i) => {
+  const main = [...d.slice(i * 5, i * 5 + 5), ...d.slice(20 + i * 3, 23 + i * 3)];
+  return total + [0,1,2,3].reduce((n, c) => n + main.filter(x => suit(x) === c).length ** 2, 0);
+}, 0);
+
+// Joueurs automatiques des parties en ligne
+const PRENOMS = ['Julien','Sophie','Nico31','Camille','Marco','Lulu','Thomas','Manon','Kévin','Papy Jo','Sarah','Max_82','Chloé','Didier','Léa','Fred'];
+const hasard = liste => liste[Math.random() * liste.length | 0];
+function inconnu(R, j) {
+  R.faux ||= [];
+  if (R.faux[j]) return R.faux[j];
+  const pris = [...R.seats, ...R.faux].map(x => x?.name);
+  const points = Math.round((R.points || 0) * (.7 + Math.random() * .6) + Math.random() * 60), v = Math.ceil(points / 90);
+  return R.faux[j] = { name: hasard(PRENOMS.filter(n => !pris.includes(n))), av: hasard(['🦊','🦁','🐺','🐻','🦉','🐸','🤠','👑','🐯','🐼']),
+    titre: hasard(points < 300 ? ['Débutant','Tapeur de cartons'] : ['Fan de belote','Roi du pli','Maître atout']), cadre: '', points, v, n: v * 2 + (Math.random() * 4 | 0) };
+}
+
+function deal(R) {
+  const d = [melange(), melange(), melange()].sort((a, b) => contraste(b) - contraste(a))[0];
   R.hands = [0,1,2,3].map(() => d.splice(0, 5));
   Object.assign(R, { up: d.pop(), deck: d, phase: 'bid', turn: (R.dealer + 1) % 4, passes: 0,
     trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1, ann: [0,0], vus: [], cle: '' });
@@ -210,14 +231,14 @@ function update(R) {
   if (R.phase === 'bid' || R.phase === 'play') {
     const humain = human(R.seats[R.turn]), cle = [R.phase, R.turn, R.passes, R.hands[R.turn].length].join();
     if (cle !== R.cle) { R.cle = cle; R.fin = Date.now() + (R.phase === 'bid' && !R.passes ? 26000 : 20000); }
-    if (humain) reste = Math.max(0, R.fin - Date.now());
-    R.botTimer = setTimeout(() => { bot(R); update(R); }, humain ? reste : R.phase === 'bid' ? (R.passes ? 1900 : 6000) : 1100);
+    if (humain || R.public) reste = Math.max(0, R.fin - Date.now());
+    R.botTimer = setTimeout(() => { bot(R); update(R); }, humain ? reste : R.phase === 'bid' ? (R.passes ? 1500 + Math.random() * 1500 : 6000) : R.public ? 900 + Math.random() * 1800 : 1100);
   }
   const host = R.seats.findIndex(human);
   const etat = i => ({
-    reste, profils: R.seats.map(p => p && p.ws ? { av: p.av, titre: p.titre, cadre: p.cadre, ...(({ points = 0, v = 0, n = 0 }) => ({ points, v, n }))(classement.get(p.pid) || {}) } : null),
+    reste, public: R.public, profils: R.seats.map((p, j) => p && p.ws ? { av: p.av, titre: p.titre, cadre: p.cadre, ...(({ points = 0, v = 0, n = 0 }) => ({ points, v, n }))(classement.get(p.pid) || {}) } : R.public && R.phase !== 'lobby' ? inconnu(R, j) : null),
     t: 'state', code: R.code, you: i, host: i === host, phase: R.phase, turn: R.turn,
-    names: R.seats.map((x, j) => x ? x.name + (x.ws ? '' : ' (bot)') : 'Bot ' + (j + 1)),
+    names: R.seats.map((x, j) => x ? x.name + (x.ws || R.public ? '' : ' (bot)') : R.public && R.phase !== 'lobby' ? inconnu(R, j).name : 'Bot ' + (j + 1)),
     free: R.seats.map(x => !x), hand: R.hands?.[i] || [], counts: R.hands?.map(h => h.length),
     up: R.up, first: R.passes < 4, trump: R.trump, taker: R.taker, trick: R.trick || [], last: R.last, pts: R.pts, tricks: R.tricks, dealer: R.dealer,
     score: R.score, gain: R.gain, msg: R.msg,
@@ -236,7 +257,13 @@ function create(isPublic) {
 }
 function start(R) {
   if (R.phase !== 'lobby' && R.phase !== 'over') return;
-  clearTimeout(R.auto); R.score = [0,0]; R.msg = ''; deal(R); update(R);
+  clearTimeout(R.auto); R.score = [0,0];
+  if (R.public) {
+    R.points = classement.get(R.seats.find(human)?.pid)?.points || 0;
+    R.niveau = R.points < 100 ? 0 : R.points < 800 ? 1 : 2;
+    R.faux = [];
+    R.seats.forEach((p, i) => p || inconnu(R, i));
+  } R.msg = ''; deal(R); update(R);
 }
 
 new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
@@ -262,7 +289,7 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
       R = room; clearTimeout(R.trash);
       me = R.seats[i] = { ws, token, name: String(m.name || 'Joueur').slice(0, 16), pid: String(m.pid || '').slice(0, 40), av: String(m.av || '').slice(0, 8), titre: String(m.titre || '').slice(0, 30), cadre: /^#[0-9a-f]{3,8}$/i.test(m.cadre) ? m.cadre : '' };
       if (m.mode === 'bots') return start(R);
-      if (m.mode === 'quick' && !R.auto) R.auto = setTimeout(() => start(R), 20000);
+      if (m.mode === 'quick' && !R.auto) R.auto = setTimeout(() => start(R), 15000);
       if (R.public && !R.seats.includes(null) && R.phase === 'lobby') return start(R);
       return update(R);
     }
@@ -270,6 +297,7 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
     const s = R.seats.indexOf(me);
     if (s < 0) return;
     if (m.t === 'quit') {
+      if (R.public && R.phase !== 'lobby') (R.faux ||= [])[s] = { name: me.name, av: me.av, titre: me.titre, cadre: '', points: 0, v: 0, n: 0 };
       R.seats[s] = null;
       if (R.seats.some(human)) update(R);
       else { [R.timer, R.botTimer, R.auto].forEach(clearTimeout); rooms.delete(R.code); }
@@ -281,7 +309,7 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
       return;
     }
     const host = s === R.seats.findIndex(human);
-    if (m.t === 'start' && host) return start(R);
+    if (m.t === 'start' && host && !(R.public && R.phase === 'lobby')) return start(R);
     if (m.t === 'swap' && R.phase === 'lobby') {
       for (let k = 1; k < 4; k++) if (!R.seats[(s + k) % 4]) { R.seats[(s + k) % 4] = me; R.seats[s] = null; break; }
     }
