@@ -1,1 +1,1 @@
-{"name":"belote","version":"1.0.0","scripts":{"start":"node server.js"},"dependencies":{"ws":"8.18.0"},"engines":{"node":">=18"}}
+{"name":"salon","version":"2.0.0","scripts":{"start":"node server.js"},"dependencies":{"ws":"8.18.0","chess.js":"1.0.0"},"engines":{"node":">=18"}}

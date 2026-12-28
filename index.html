@@ -155,6 +155,10 @@ main>h1{font-size:2.8rem;filter:drop-shadow(0 4px 0 #5a3200)}
 .liste{list-style:none;padding:0;margin:0}.liste li{display:flex;gap:10px;align-items:center;padding:10px;margin:6px 0;border:2px solid var(--r);border-radius:14px;background:#0007}.liste i{margin-left:auto}.liste em{font-style:normal;font-size:1.5rem}.liste u{text-decoration:none}
 #page[data-t="🛡"]{background:radial-gradient(circle at 50% 0,#8c1f38,#1c0610 70%)}
 .blason{--r:#f4c04e}
+#fiche{display:none}#accueil:not([hidden]){grid-template-columns:1fr;gap:8px}
+body:not(.jeu) main{height:100dvh;overflow:hidden;padding:6px}body:not(.jeu) main>h1{display:none}
+#choix{grid-template-columns:repeat(3,1fr)}#choix .t2{grid-column:auto}.tuile{min-height:min(125px,32vh);font-size:1.05rem;padding:8px}
+#nav{flex-wrap:wrap;overflow:visible;position:static}#nav button{padding:6px;font-size:.7rem}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Jeu de Belote</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -533,6 +537,11 @@ async function actualiser() {
   try {
     const r = await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [], region: profil.region || '', club: profil.club || '' }) });
     moi = await r.json();
+    const iv = moi.invitation;
+    if (iv && iv.t > +(sessionStorage.vu || 0) && !avant) {
+      sessionStorage.vu = iv.t;
+      if (confirm(iv.de + ' vous invite à jouer : ' + iv.jeu)) location.href = iv.jeu === 'belote' ? '/belote?table=' + iv.code : `/jeux?jeu=${iv.jeu}&code=${iv.code}`;
+    }
   } catch {}
 }
 setInterval(actualiser, 15000);
@@ -603,6 +612,8 @@ onglet('🛡️ Club', pageClub);
 onglet('🏅 Succès', pageSucces);
 onglet('📖 Tutoriel', () => tutoriel());
 onglet('🎵 Musique', ambiance);
+onglet('🎮 Autres jeux', () => location.href = '/');
+$('nav').append($('modifier'), $('moncode'), $('muet'));
 if (profil) { actualiser(); if (!profil.tuto) { profil.tuto = true; sauver(); tutoriel(); } }
 
 if (profil) montrer(true); else $('profil').hidden = false;
@@ -719,9 +730,13 @@ function afficher(s) {
   else if (s.phase === 'lobby') {
     msg = 'En attente des joueurs (des bots complètent la table)';
     bouton('Copier le lien', () => {
-      const lien = location.origin + '/?table=' + s.code;
+      const lien = location.origin + '/belote?table=' + s.code;
       navigator.clipboard.writeText(lien).then(() => annoncer('Lien copié'), () => prompt('Lien à envoyer', lien));
     });
+    moi.liste.filter(a => a.enLigne).forEach(a => bouton('Inviter ' + a.nom, () => {
+      fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [], inviter: { a: a.id, jeu: 'belote', code: s.code } }) });
+      annoncer('Invitation envoyée');
+    }));
     bouton('Changer de place', () => envoyer({ t: 'swap' }));
     if (s.host) bouton('Lancer la partie', () => envoyer({ t: 'start' }));
   }

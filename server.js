@@ -1,7 +1,11 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 
+const jeux = require('./jeux')((...c) => db(...c)), invitations = new Map();
 const web = http.createServer((q, r) => {
+  const u = new URL(q.url, 'http://x');
+  if (u.pathname === '/rangs' && ['echecs','dames','poker'].includes(u.searchParams.get('jeu')))
+    return jeux.classement(u.searchParams.get('jeu')).then(t => r.end(JSON.stringify([...t.values()].sort((a, b) => b.points - a.points).slice(0, 200)))).catch(() => r.end('[]'));
   if (q.url === '/profil' && q.method === 'POST') {
     let corps = '';
     q.on('data', d => { corps += d; if (corps.length > 8000) q.destroy(); });
@@ -19,7 +23,10 @@ const web = http.createServer((q, r) => {
     let corps = '';
     q.on('data', d => { corps += d; if (corps.length > 2000) q.destroy(); });
     q.on('end', () => {
-      try { const d = JSON.parse(corps); if (typeof d.pid !== 'string') throw 0; r.end(JSON.stringify(amis(d))); }
+      try { const d = JSON.parse(corps); if (typeof d.pid !== 'string') throw 0; const rep = amis(d), inv = d.inviter;
+        if (inv) invitations.set(String(inv.a), { de: String(d.nom).slice(0, 16), jeu: ['belote','echecs','dames','poker'].includes(inv.jeu) ? inv.jeu : 'belote', code: String(inv.code).replace(/\W/g, '').slice(0, 8), t: Date.now() });
+        const recue = invitations.get(rep.moi);
+        r.end(JSON.stringify({ ...rep, invitation: recue && Date.now() - recue.t < 90000 ? recue : null })); }
       catch { r.writeHead(400); r.end('null'); }
     });
     return;
@@ -29,7 +36,7 @@ const web = http.createServer((q, r) => {
     return r.end(JSON.stringify([...classement.values()].sort((a, b) => b.points - a.points).slice(0, 500)));
   }
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  fs.createReadStream(path.join(__dirname, 'index.html')).pipe(r);
+  fs.createReadStream(path.join(__dirname, u.pathname === '/belote' || u.searchParams.has('table') ? 'index.html' : u.pathname === '/jeux' ? 'jeux.html' : 'hub.html')).pipe(r);
 });
 const rooms = new Map(), presence = new Map();
 const pubDe = pid => require('crypto').createHash('sha256').update(pid).digest('hex').slice(0, 8).toUpperCase();
@@ -278,6 +285,7 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m) return;
+    if (String(m.t).startsWith('g_')) return jeux.message(ws, m);
     if (m.t === 'join') {
       if (R) return;
       let room = rooms.get(String(m.code || '').toUpperCase());
