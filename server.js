@@ -26,14 +26,21 @@ const web = http.createServer((q, r) => {
   }
   if (q.url === '/classement') {
     r.writeHead(200, { 'Content-Type': 'application/json' });
-    return r.end(JSON.stringify([...classement.values()].sort((a, b) => b.points - a.points).slice(0, 50)));
+    return r.end(JSON.stringify([...classement.values()].sort((a, b) => b.points - a.points).slice(0, 500)));
   }
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(path.join(__dirname, 'index.html')).pipe(r);
 });
 const rooms = new Map(), presence = new Map();
 const pubDe = pid => require('crypto').createHash('sha256').update(pid).digest('hex').slice(0, 8).toUpperCase();
-function amis({ pid, nom, av, liste }) {
+function amis({ pid, nom, av, liste, region, club }) {
+  if (charge && typeof region === 'string' && typeof club === 'string') {
+    const r = region.slice(0, 30), c = club.trim().slice(0, 20), j = classement.get(pid);
+    if (j ? (j.region || '') !== r || (j.club || '') !== c : r || c) {
+      classement.set(pid, { points: 0, v: 0, n: 0, ...j, nom: String(nom).slice(0, 16), av: String(av).slice(0, 8), region: r, club: c });
+      db('SET', 'classement', JSON.stringify([...classement])).catch(e => console.error(e.message));
+    }
+  }
   const moi = pubDe(pid), points = id => [...classement].find(([p]) => pubDe(p) === id)?.[1];
   presence.set(moi, { nom: String(nom).slice(0, 16), av: String(av).slice(0, 8), vu: Date.now() });
   return { moi, points: classement.get(pid)?.points || 0, liste: (Array.isArray(liste) ? liste : []).slice(0, 30).map(id => {

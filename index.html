@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le Dix de Der, belote en ligne</title>
+<title>Jeu de Belote, belote en ligne</title>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--or:#f4c04e;--nuit:#0b1830;--carte:#fffdf7;--h:clamp(58px,21vh,104px);--w:calc(var(--h)*.68)}
@@ -140,12 +140,27 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 #podium b{min-width:2rem;font-size:1.4rem}#podium em{font-style:normal;font-size:1.7rem}#podium u{text-decoration:none;font-size:1.5rem}
 #classement #podium li.top0{padding:20px 14px;font-size:1.25rem}
 .t2{grid-column:span 2}
+.pips{width:70%;height:82%;margin-left:14%}.c i{font-weight:700;z-index:1}#dernier .pips{display:none}
+#bandeau{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:18px;background:linear-gradient(#27508f,#0c1c3c);border:2px solid #f4c04e;box-shadow:0 6px 18px #0009,inset 0 1px 0 #fff4}
+#bandeau em{font-style:normal;font-size:1.9rem;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#ffe9a8,#d8961d);box-shadow:0 0 0 3px #fff6}
+#bandeau div{display:grid;text-align:left}#bandeau progress{width:140px}#bandeau strong{margin-left:auto;background:#0008;border:1px solid #f4c04e;border-radius:30px;padding:6px 14px;color:var(--or)}
+main>h1{font-size:2.8rem;filter:drop-shadow(0 4px 0 #5a3200)}
+.tuile{min-height:125px;font:1.35rem 'Young Serif',serif;border-width:3px}
+.tuile::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff3 50%,transparent 60%) -200% 0/250%;animation:reflet 4s infinite;pointer-events:none}
+@keyframes reflet{60%,100%{background-position:250% 0}}
+#table{border-width:14px;border-style:ridge;border-radius:999px/45%}
+#main .c{box-shadow:0 8px 16px #000a}#main button.c:not(:disabled){box-shadow:0 0 14px #f4c04e,0 8px 16px #000a}
+.n em{background:radial-gradient(#ffe9a8,#d8961d)}
+#vues{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#vues button{background:#fff2;color:#fff;box-shadow:none}#vues .choisi{background:var(--or);color:#0b1830}#vues select{font:inherit;padding:8px;border-radius:10px}
+.liste{list-style:none;padding:0;margin:0}.liste li{display:flex;gap:10px;align-items:center;padding:10px;margin:6px 0;border:2px solid var(--r);border-radius:14px;background:#0007}.liste i{margin-left:auto}.liste em{font-style:normal;font-size:1.5rem}.liste u{text-decoration:none}
+#page[data-t="🛡"]{background:radial-gradient(circle at 50% 0,#8c1f38,#1c0610 70%)}
+.blason{--r:#f4c04e}
 </style>
 </head><body>
-<div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
+<div id="charge"><div class="eventail" id="ev"></div><h1>Jeu de Belote</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
 <div id="tourne"><b>📱</b><p>Touchez l’écran pour jouer en paysage</p></div>
 <main>
-<h1>Le Dix de Der</h1>
+<h1>Jeu de Belote</h1>
 <section id="profil" class="panneau" hidden>
 <h2>Créez votre profil</h2>
 <div id="avatars"></div>
@@ -154,6 +169,7 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 <input id="recup" placeholder="Déjà un compte ? Collez votre code"><button id="restaurer">Retrouver mon compte</button>
 </section>
 <section id="accueil" hidden>
+<header id="bandeau"><em id="bav"></em><div><b id="bnom"></b><small id="bniv"></small><progress id="bxp" max="200"></progress></div><strong id="bor"></strong></header>
 <div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="rang">🏆 Classement</button> <button id="defis">🎯 Défis du jour</button> <button id="moncode">🔑 Mon code</button> <button id="muet">🔊</button> <button id="modifier">Modifier mon profil</button></div>
 <div id="choix">
 <button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie en ligne<small>Trouver des joueurs</small></button>
@@ -181,11 +197,11 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 <div id="banniere"></div>
 <div id="page" class="voile" hidden><h1 id="ptitre"></h1><p id="ptexte"></p><div id="pcorps"></div><button id="pfermer">Retour</button></div>
 <div id="quetes" class="voile" hidden><h1>🎯 Défis du jour</h1><div id="lquetes"></div><button id="qfermer">Retour au menu</button></div>
-<div id="entree" class="voile"><div style="font-size:4rem">♠ ♥ ♦ ♣</div><h1>Le Dix de Der</h1><button>Toucher pour jouer</button></div>
+<div id="entree" class="voile"><div style="font-size:4rem">♠ ♥ ♦ ♣</div><h1>Jeu de Belote</h1><button>Toucher pour jouer</button></div>
 <div id="boutique" class="voile" hidden>
 <svg viewBox="0 0 400 120" width="100%" style="max-width:460px"><rect x="30" y="34" width="340" height="84" rx="6" fill="#7a4a24"/><rect x="52" y="60" width="90" height="46" fill="#ffe29a"/><rect x="258" y="60" width="90" height="46" fill="#ffe29a"/><rect x="170" y="56" width="60" height="62" rx="28" fill="#3d2210"/><g font-size="26" text-anchor="middle"><text x="97" y="93">🃏</text><text x="303" y="93">👑</text></g><path d="M20 36h360l-20-30H40z" fill="#c4232b"/><path d="M80 6h40l-4 30H68zM180 6h40l5 30h-50zM280 6h40l12 30h-48z" fill="#fffdf7"/><g fill="#c4232b"><circle cx="45" cy="36" r="14"/><circle cx="101" cy="36" r="14"/><circle cx="157" cy="36" r="14"/><circle cx="243" cy="36" r="14"/><circle cx="299" cy="36" r="14"/><circle cx="355" cy="36" r="14"/></g><text x="200" y="27" text-anchor="middle" font-size="19" font-family="Young Serif,serif" fill="#0b1830" stroke="#f4c04e" stroke-width="5" paint-order="stroke">LA BOUTIQUE</text></svg>
 <h2 id="bsolde"></h2><div id="onglets"></div><div id="articles"></div><button id="fermer">Retour au menu</button></div>
-<div id="classement" class="voile" hidden><h1>🏆 Classement général</h1><p>🥉 Bronze · 🥈 Argent · 🥇 Or · 🛡️ Platine · 💎 Diamant · 👑 Légende</p><p>Victoire : points marqués ÷ 5. Défaite : moins les points adverses ÷ 20.</p><ol id="podium"></ol><button id="retour">Retour au menu</button></div>
+<div id="classement" class="voile" hidden><h1>🏆 Classement général</h1><p>🥉 Bronze · 🥈 Argent · 🥇 Or · 🛡️ Platine · 💎 Diamant · 👑 Légende</p><p>Victoire : points marqués ÷ 5. Défaite : moins les points adverses ÷ 20.</p><div id="vues"></div><ol id="podium"></ol><button id="retour">Retour au menu</button></div>
 <div id="recompense" class="voile" hidden><div class="panneau"><div style="font-size:3.5rem">🎁</div><h2 id="rtitre"></h2><h1 id="rgain"></h1><button id="continuer">Continuer</button></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -205,11 +221,19 @@ function figure(r, col) {
   const barbe = r === 6 ? '<path d="M16 25q8 17 16 0-8 6-16 0z" fill="#ddd"/>' : '';
   return `<svg class="figure" viewBox="0 0 48 60"><path d="M5 60Q7 33 24 33t19 27z" fill="${robe}"/><path d="M17 34l7 26 7-26z" fill="${or}"/><circle cx="24" cy="23" r="10" fill="${peau}"/>${coiffe}<circle cx="20" cy="22" r="1.3"/><circle cx="28" cy="22" r="1.3"/><path d="M21 28q3 2 6 0" fill="none" stroke="#8a3b2b"/>${barbe}<text x="24" y="54" font-size="12" text-anchor="middle">${COUL[col]}</text></svg>`;
 }
+function pips(r, col) {
+  const p = r === 7 ? [[20, 40]] : [
+    [[11,12],[29,12],[20,21],[11,30],[29,30],[11,48],[29,48]],
+    [[11,12],[29,12],[20,21],[11,30],[29,30],[20,39],[11,48],[29,48]],
+    [[11,12],[29,12],[11,24],[29,24],[20,30],[11,36],[29,36],[11,48],[29,48]],
+    [[11,12],[29,12],[20,18],[11,24],[29,24],[11,36],[29,36],[20,42],[11,48],[29,48]]][r];
+  return `<svg class="pips" viewBox="0 0 40 60">${p.map(([x, y]) => `<text x="${x}" y="${y}" font-size="${r === 7 ? 30 : 11}" text-anchor="middle" dominant-baseline="central" fill="currentColor">${COUL[col]}</text>`).join('')}</svg>`;
+}
 function carte(c, clic) {
   const col = c >> 3, e = document.createElement(clic ? 'button' : 'div');
   e.className = 'c' + (col === 1 || col === 2 ? ' r' : '');
   const r = c & 7, tete = r > 3 && r < 7;
-  e.innerHTML = `<i>${RANG[r]}<br>${COUL[col]}</i>` + (tete ? figure(r, col) : `<b>${COUL[col]}</b>`);
+  e.innerHTML = `<i>${RANG[r]}<br>${COUL[col]}</i>` + (tete ? figure(r, col) : pips(r, col));
   if (clic) e.onclick = clic;
   return e;
 }
@@ -348,7 +372,13 @@ const BOUTIQUE = {
   effet: liste('Confettis,0;Étoiles,200,⭐;Cœurs,200,❤️;Ballons,300,🎈;Feu,400,🔥;Trophées,600,🏆;Pluie d’or,1000,🪙')
 };
 const RAYONS = { dos: 'Dos de cartes', tapis: 'Tapis', avatar: 'Avatars', cadre: 'Cadres de joueur', bord: 'Bords de table', titre: 'Titres', effet: 'Effets de victoire' };
+function bandeau() {
+  $('bav').textContent = profil.avatar; $('bnom').textContent = profil.nom;
+  $('bniv').textContent = `Niveau ${1 + Math.floor(profil.xp / 200)}${profil.club ? ' · 🛡️ ' + profil.club : ''}`;
+  $('bxp').value = profil.xp % 200; $('bor').textContent = `🪙 ${profil.pieces}`;
+}
 function habiller() {
+  bandeau();
   const st = document.documentElement.style, val = (type, i) => BOUTIQUE[type][profil[type]][i];
   st.setProperty('--d1', val('dos', 1)); st.setProperty('--d2', val('dos', 2));
   st.setProperty('--t1', val('tapis', 1)); st.setProperty('--t2', val('tapis', 2));
@@ -408,23 +438,71 @@ $('restaurer').onclick = async () => {
 };
 $('muet').onclick = () => { muet = !muet; $('muet').textContent = muet ? '🔇' : '🔊'; };
 $('retour').onclick = () => $('classement').hidden = true;
-$('rang').onclick = async () => {
+const REGIONS = ['Auvergne-Rhône-Alpes','Bourgogne-Franche-Comté','Bretagne','Centre-Val de Loire','Corse','Grand Est','Hauts-de-France','Île-de-France','Normandie','Nouvelle-Aquitaine','Occitanie','Pays de la Loire','Provence-Alpes-Côte d’Azur','Outre-mer','Hors de France'];
+function lignes(boite, joueurs) {
+  boite.replaceChildren(...joueurs.map((x, n) => {
+    const r = rangDe(x.points), li = document.createElement('li');
+    li.style.setProperty('--r', r[3]); li.className = n < 3 ? 'top top' + n : '';
+    ajouter(li, 'b', ['🥇', '🥈', '🥉'][n] || n + 1); ajouter(li, 'em', x.av); ajouter(li, 'span', x.nom);
+    ajouter(li, 'u', r[1]); ajouter(li, 'i', `${x.points} pts`);
+    return li;
+  }));
+  if (!joueurs.length) boite.textContent = 'Personne pour l’instant. Soyez le premier !';
+}
+const tous = async () => (await fetch('/classement')).json();
+async function classer(vue = 'general') {
   $('classement').hidden = false; $('podium').textContent = 'Chargement…';
+  $('vues').replaceChildren();
+  for (const [v, nom] of [['general', '🇫🇷 Général'], ['region', '📍 Ma région']])
+    ajouter($('vues'), 'button', nom, () => classer(v)).className = v === vue ? 'choisi' : '';
+  ajouter($('vues'), 'button', '🛡️ Clubs', () => { $('classement').hidden = true; pageClub(); });
+  if (vue === 'region') {
+    const choix = document.createElement('select');
+    choix.add(new Option('Choisir ma région', ''));
+    REGIONS.forEach(r => choix.add(new Option(r, r)));
+    choix.value = profil.region || '';
+    choix.onchange = async () => { profil.region = choix.value; sauver(); await actualiser(); classer('region'); };
+    $('vues').append(choix);
+  }
   try {
-    const liste = await (await fetch('/classement')).json();
-    $('podium').replaceChildren(...liste.map((x, n) => {
-      const r = rangDe(x.points), li = document.createElement('li');
-      li.style.setProperty('--r', r[3]);
-      li.className = n < 3 ? 'top top' + n : '';
-      for (const [type, texte] of [['b', ['🥇', '🥈', '🥉'][n] || n + 1], ['em', x.av], ['span', x.nom], ['u', r[1]], ['i', `${x.points} pts · ${x.v}/${x.n}`]]) {
-        const e = document.createElement(type); e.textContent = texte; li.append(e);
-      }
-      li.title = 'Ligue ' + r[0];
-      return li;
-    }));
-    if (!liste.length) $('podium').textContent = 'Personne pour l’instant. Terminez une partie pour être le premier !';
+    const liste = await tous();
+    if (vue === 'region' && !profil.region) $('podium').textContent = 'Choisissez votre région ci-dessus.';
+    else lignes($('podium'), liste.filter(x => vue === 'general' || x.region === profil.region).slice(0, 50));
   } catch { $('podium').textContent = 'Classement indisponible.'; }
-};
+}
+$('rang').onclick = () => classer();
+
+async function rejoindre(nom) {
+  profil.club = nom.trim().slice(0, 20); sauver(); await actualiser(); pageClub();
+}
+async function pageClub() {
+  await actualiser();
+  let liste = [];
+  try { liste = await tous(); } catch { annoncer('Serveur indisponible'); }
+  const clubs = {};
+  liste.forEach(x => { if (x.club) (clubs[x.club] ||= []).push(x); });
+  const total = m => m.reduce((n, x) => n + x.points, 0);
+  const ordre = Object.keys(clubs).sort((a, b) => total(clubs[b]) - total(clubs[a]));
+  page('🛡️ Clubs', '', profil.club ? '' : 'Créez votre club ou rejoignez-en un.');
+  const c = $('pcorps');
+  if (profil.club) {
+    const membres = clubs[profil.club] || [];
+    const blason = ajouter(c, 'div', ''); blason.className = 'hero blason';
+    ajouter(blason, 'b', '🛡️'); ajouter(blason, 'h2', profil.club);
+    ajouter(blason, 'div', `${membres.length} membre(s) · ${total(membres)} points · rang ${ordre.indexOf(profil.club) + 1 || '-'}`);
+    const ol = ajouter(c, 'ol', ''); ol.className = 'liste'; lignes(ol, membres);
+    ajouter(c, 'button', 'Quitter le club', () => rejoindre(''));
+  } else {
+    const champ = ajouter(c, 'input', ''); champ.placeholder = 'Nom de votre club'; champ.maxLength = 20;
+    ajouter(c, 'button', '➕ Créer le club', () => champ.value.trim() ? rejoindre(champ.value) : annoncer('Entrez un nom'));
+  }
+  ajouter(c, 'h2', 'Classement des clubs');
+  ordre.slice(0, 30).forEach((nom, n) => {
+    const l = ajouter(c, 'div', `${['🥇', '🥈', '🥉'][n] || n + 1 + '.'} 🛡️ ${nom} · ${total(clubs[nom])} pts · ${clubs[nom].length} 👤 `);
+    l.className = 'panneau quete';
+    if (!profil.club) ajouter(l, 'button', 'Rejoindre', () => rejoindre(nom));
+  });
+}
 $('ouvrir').onclick = () => { vitrine(); $('boutique').hidden = false; };
 $('fermer').onclick = () => $('boutique').hidden = true;
 $('continuer').onclick = () => $('recompense').hidden = true;
@@ -453,7 +531,7 @@ const ajouter = (parent, type, texte, action) => { const e = document.createElem
 async function actualiser() {
   if (!profil) return;
   try {
-    const r = await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [] }) });
+    const r = await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [], region: profil.region || '', club: profil.club || '' }) });
     moi = await r.json();
   } catch {}
 }
@@ -521,6 +599,7 @@ onglet('🥇 Ligue', async () => {
     'Victoire : vos points marqués ÷ 5. Défaite : moins les points adverses ÷ 20.');
 });
 $('nav').append($('ouvrir'), $('rang'), $('defis'));
+onglet('🛡️ Club', pageClub);
 onglet('🏅 Succès', pageSucces);
 onglet('📖 Tutoriel', () => tutoriel());
 onglet('🎵 Musique', ambiance);
