@@ -1,24 +1,48 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le Salon des Jeux</title>
-<style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;font-family:system-ui;color:#fff;background:radial-gradient(circle at 30% 0,#4a2a7a,#0b1830 70%);display:flex;flex-direction:column;padding:10px;gap:10px}
-header{display:flex;justify-content:space-between;align-items:center}h1{margin:0;color:#f4c04e;font:1.6rem Georgia,serif}button,input{font:inherit;padding:10px;border:0;border-radius:10px}button{background:#f4c04e;font-weight:700;color:#0b1830}
-#jeux{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}a{border:3px solid #f4c04e;border-radius:24px;display:grid;place-items:center;align-content:center;text-decoration:none;color:#fff;font:1.3rem Georgia,serif;box-shadow:0 8px 0 #0007}a b{font-size:4rem}
-dialog{background:#101f3f;color:#fff;border:2px solid #f4c04e;border-radius:18px;width:min(420px,94vw)}dialog div{margin:8px 0}</style></head><body>
-<header><h1>🎲 Le Salon des Jeux</h1><button id="plus">⋮ Amis</button></header>
-<div id="jeux"><a href="/belote" style="background:#146b4c"><b>🃏</b>Belote</a><a href="/jeux?jeu=poker" style="background:#8c1f38"><b>♠️</b>Poker</a><a href="/jeux?jeu=dames" style="background:#8a5a20"><b>⚫</b>Dames</a><a href="/jeux?jeu=echecs" style="background:#24508f"><b>♞</b>Échecs</a></div>
-<dialog id="d"><h2 id="qui"></h2><input id="ami" placeholder="Code ami" maxlength="8"> <button id="ajout">Ajouter</button><div id="liste"></div><button onclick="d.close()">Fermer</button></dialog>
-<script>
+<style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100dvh;font-family:system-ui;color:#fff;background:radial-gradient(circle at 30% 0,#4a2a7a,#0b1830 70%);display:flex;flex-direction:column;padding:12px;gap:10px;text-align:center}
+h1,h2{margin:4px;color:#f4c04e;font-family:Georgia,serif}button,input,select{font:inherit;padding:12px;border:0;border-radius:12px;margin:3px}button{background:#f4c04e;font-weight:700;color:#0b1830}
+#form{margin:auto;max-width:420px;width:100%;overflow:auto}#form input,#form select{width:100%}#av button{font-size:2rem;background:#fff2}#av .on{background:#f4c04e}
+#jeux{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0}a{border:3px solid #f4c04e;border-radius:26px;display:grid;place-items:center;align-content:center;text-decoration:none;color:#fff;font:1.5rem Georgia,serif;box-shadow:0 8px 0 #0007}a b{font-size:min(5rem,14vh)}
+#amis{position:fixed;inset:0;background:#0b1830f8;overflow:auto;padding:14px}.l{background:#fff1;border-radius:12px;padding:8px;margin:6px auto;max-width:420px}</style></head><body>
+<div id="form" hidden><h1 data-t="bonjour"></h1><p data-t="profil"></p><input id="nom" maxlength="16"><input id="age" type="number" min="3" max="120"><div id="av"></div><select id="region"></select><select id="langue"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select><button id="ok" data-t="ok"></button></div>
+<header><h2 id="salut"></h2><button id="ouvrir"></button> <button id="edit">⚙️</button></header>
+<div id="jeux"><a href="/belote" style="background:#146b4c"><b>🃏</b><span data-t="belote"></span></a><a href="/jeux?jeu=poker" style="background:#8c1f38"><b>♠️</b>Poker</a><a href="/jeux?jeu=dames" style="background:#8a5a20"><b>⚫</b><span data-t="dames"></span></a><a href="/jeux?jeu=echecs" style="background:#24508f"><b>♞</b><span data-t="echecs"></span></a></div>
+<div id="amis" hidden><h1 data-t="amis"></h1><h2 id="code"></h2><input id="ami" maxlength="8"><button id="ajout" data-t="envoyer"></button><p id="info"></p><div id="liste"></div><button id="fermer">✕</button></div>
+<script src="/commun.js"></script><script>
 const $ = id => document.getElementById(id);
+const T = {
+  fr: { bonjour: 'Bonjour 👋', profil: 'Indiquez votre profil', nom: 'Pseudo', age: 'Âge', ok: 'C’est parti', salut: 'Bonjour', amis: 'Amis', envoyer: 'Envoyer la demande', code: 'Mon code', demande: 'veut être votre ami', envoye: 'Demande envoyée', belote: 'Belote', dames: 'Dames', echecs: 'Échecs' },
+  en: { bonjour: 'Hello 👋', profil: 'Set up your profile', nom: 'Nickname', age: 'Age', ok: 'Let’s go', salut: 'Hello', amis: 'Friends', envoyer: 'Send request', code: 'My code', demande: 'wants to be your friend', envoye: 'Request sent', belote: 'Belote', dames: 'Checkers', echecs: 'Chess' },
+  es: { bonjour: 'Hola 👋', profil: 'Completa tu perfil', nom: 'Apodo', age: 'Edad', ok: 'Vamos', salut: 'Hola', amis: 'Amigos', envoyer: 'Enviar solicitud', code: 'Mi código', demande: 'quiere ser tu amigo', envoye: 'Solicitud enviada', belote: 'Belote', dames: 'Damas', echecs: 'Ajedrez' }
+};
 let p; try { p = JSON.parse(localStorage.profil); } catch {}
-if (!p) { const nom = (prompt('Choisissez votre pseudo') || 'Joueur').slice(0, 16); p = { pid: crypto.randomUUID(), nom, avatar: '🦊', pieces: 0, xp: 0, achats: [], jouees: 0, gagnees: 0 }; }
-const sauver = () => localStorage.profil = JSON.stringify(p); sauver();
-async function maj() {
-  const r = await (await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: p.pid, nom: p.nom, av: p.avatar, liste: p.amis || [] }) })).json();
-  $('qui').textContent = `${p.avatar} ${p.nom} · code ami ${r.moi}`;
-  $('liste').replaceChildren(...r.liste.map(a => { const e = document.createElement('div'); e.textContent = `${a.enLigne ? '🟢' : '⚪'} ${a.av} ${a.nom}`; return e; }));
-  const iv = r.invitation;
-  if (iv && iv.t > +(sessionStorage.vu || 0)) { sessionStorage.vu = iv.t; if (confirm(iv.de + ' vous invite : ' + iv.jeu)) location.href = iv.jeu === 'belote' ? '/belote?table=' + iv.code : `/jeux?jeu=${iv.jeu}&code=${iv.code}`; }
+let avatar = p?.avatar || '🦊', t;
+const sauver = () => localStorage.profil = JSON.stringify(p);
+['Auvergne-Rhône-Alpes','Bourgogne-Franche-Comté','Bretagne','Centre-Val de Loire','Corse','Grand Est','Hauts-de-France','Île-de-France','Normandie','Nouvelle-Aquitaine','Occitanie','Pays de la Loire','Provence-Alpes-Côte d’Azur','Outre-mer','Hors de France'].forEach(r => $('region').add(new Option(r, r)));
+['🦊','🦁','🐺','🐻','🦉','🐸','🤠','👑','🐼','🐯'].forEach(a => { const b = document.createElement('button'); b.textContent = a; b.className = a === avatar ? 'on' : ''; b.onclick = () => { avatar = a; [...$('av').children].forEach(x => x.className = x === b ? 'on' : ''); }; $('av').append(b); });
+function langue(l) { t = T[l] || T.fr; document.documentElement.lang = l; document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]); $('nom').placeholder = t.nom; $('age').placeholder = t.age; $('ouvrir').textContent = '👥 ' + t.amis; }
+function montrer(form) {
+  langue(p?.langue || 'fr'); $('form').hidden = !form; $('jeux').hidden = form; document.querySelector('header').hidden = form;
+  if (p) { $('nom').value = p.nom; $('age').value = p.age || ''; $('region').value = p.region || 'Occitanie'; $('langue').value = p.langue || 'fr'; $('salut').textContent = `${t.salut} ${p.avatar} ${p.nom}`; }
 }
-$('plus').onclick = () => $('d').showModal();
-$('ajout').onclick = () => { const id = $('ami').value.trim().toUpperCase(); if (id.length === 8) { p.amis = [...new Set([...(p.amis || []), id])]; sauver(); maj(); } };
-maj(); setInterval(maj, 10000);
+$('langue').onchange = () => langue($('langue').value);
+$('ok').onclick = () => {
+  const nom = $('nom').value.trim(), age = +$('age').value;
+  if (!nom) return $('nom').focus(); if (!(age >= 3 && age <= 120)) return $('age').focus();
+  p = { pid: crypto.randomUUID(), pieces: 0, xp: 0, achats: [], jouees: 0, gagnees: 0, ...p, nom, age, avatar, region: $('region').value, langue: $('langue').value };
+  sauver(); montrer(false);
+};
+$('edit').onclick = () => montrer(true);
+$('ouvrir').onclick = () => $('amis').hidden = false;
+$('fermer').onclick = () => $('amis').hidden = true;
+window.quandSocial = r => {
+  $('code').textContent = `${t.code} : ${r.moi}`;
+  $('ouvrir').textContent = `👥 ${t.amis}${r.demandes.length ? ' 🔴' + r.demandes.length : ''}`;
+  const ligne = (texte, ...actions) => { const d = document.createElement('div'); d.className = 'l'; d.textContent = texte + ' '; actions.forEach(([s, a, id]) => { const b = document.createElement('button'); b.textContent = s; b.onclick = async () => quandSocial(await social(a, { cible: id })); d.append(b); }); return d; };
+  $('liste').replaceChildren(
+    ...r.demandes.map(a => ligne(`${a.av} ${a.nom} ${t.demande}`, ['✅', 'accepter', a.id], ['❌', 'refuser', a.id])),
+    ...r.amis.map(a => ligne(`${a.enLigne ? '🟢' : '⚪'} ${a.av} ${a.nom}`, ['✕', 'retirer', a.id])));
+};
+$('ajout').onclick = async () => { const r = await social('demander', { cible: $('ami').value.trim() }); $('info').textContent = r.erreur || t.envoye; quandSocial(r); };
+montrer(!p?.age);
 </script></body></html>

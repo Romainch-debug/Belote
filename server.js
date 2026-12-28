@@ -2,8 +2,19 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 
 const jeux = require('./jeux')((...c) => db(...c)), invitations = new Map();
+const social = require('./social')((...c) => db(...c));
 const web = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x');
+  if (u.pathname === '/commun.js') { r.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }); return r.end(fs.readFileSync(path.join(__dirname, 'commun.js'))); }
+  if (u.pathname === '/social' && q.method === 'POST') {
+    let corps = '';
+    q.on('data', d => { corps += d; if (corps.length > 2000) q.destroy(); });
+    q.on('end', async () => {
+      try { const d = JSON.parse(corps); if (typeof d.pid !== 'string') throw 0; r.end(JSON.stringify(await social(d))); }
+      catch { r.writeHead(400); r.end('null'); }
+    });
+    return;
+  }
   if (u.pathname === '/rangs' && ['echecs','dames','poker'].includes(u.searchParams.get('jeu')))
     return jeux.classement(u.searchParams.get('jeu')).then(t => r.end(JSON.stringify([...t.values()].sort((a, b) => b.points - a.points).slice(0, 200)))).catch(() => r.end('[]'));
   if (q.url === '/profil' && q.method === 'POST') {

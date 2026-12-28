@@ -119,8 +119,18 @@ function auto(S) {
     if (S.joueurs[i].ws) return jouer(S, doit ? 'f' : 'c');
     return jouer(S, Math.random() < .2 ? 'r' : doit > 100 && Math.random() < .5 ? 'f' : 'c');
   }
-  const l = coups(S), prisesPossibles = l.map((c, i) => c.captured ? i : -1).filter(i => i >= 0);
-  jouer(S, prisesPossibles.length && Math.random() < .8 ? hasard(prisesPossibles) : crypto.randomInt(l.length));
+  const l = coups(S), val = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const note = c => {
+    if (S.jeu === 'echecs') {
+      S.etat.move(c);
+      const n = S.etat.isCheckmate() ? 1000 : (val[c.captured] || 0) - Math.max(0, ...S.etat.moves({ verbose: true }).map(m => val[m.captured] || 0));
+      S.etat.undo(); return n;
+    }
+    const b = [...S.etat], v = b[c.from]; b[c.from] = 0; c.pris.forEach(x => b[x] = 0); b[c.to] = v;
+    return c.pris.length - Math.max(0, ...coupsDames(b, 1 - S.tour).map(x => x.pris.length));
+  };
+  const notes = l.map(c => note(c) + Math.random() * .4);
+  return jouer(S, notes.indexOf(Math.max(...notes)));
 }
 async function classement(jeu) {
   if (!rangs[jeu]) { const v = await db('GET', 'rang:' + jeu); rangs[jeu] = new Map(v ? JSON.parse(v) : []); }

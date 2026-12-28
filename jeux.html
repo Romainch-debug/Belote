@@ -6,8 +6,14 @@ h1{margin:4px;color:#f4c04e;font:1.7rem Georgia,serif}button,input,select{font:i
 #plateau div{display:grid;place-items:center;background:var(--c1);font-size:calc(min(96vw,74dvh)/var(--n)*.72);line-height:1;min-width:0;overflow:hidden}#plateau div.s{background:var(--c2)}
 #plateau .w{color:#fff;text-shadow:0 0 2px #000,0 3px 3px #000}#plateau .b{color:#111;text-shadow:0 0 2px #fff8}#plateau .choix{box-shadow:inset 0 0 0 4px #ffe14d}#plateau .cible{box-shadow:inset 0 0 0 4px #3df0a0}
 .c{display:inline-grid;place-items:center;width:52px;height:76px;margin:3px;background:#fff;color:#111;border-radius:8px;font:1.3rem Georgia;box-shadow:0 4px 8px #0008;animation:pose .35s}.c.r{color:#c4232b}.c.dos{background:repeating-linear-gradient(45deg,var(--c2) 0 5px,#111 5px 10px)}
-@keyframes pose{from{transform:translateY(-40px) rotate(12deg);opacity:0}}</style></head><body>
-<a href="/" style="float:left;color:#fff">← Jeux</a><h1 id="titre"></h1><div id="menu"></div><div id="jeu"></div><div id="page"></div>
+@keyframes pose{from{transform:translateY(-40px) rotate(12deg);opacity:0}}.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tuiles button{min-height:22vh;font:700 1.4rem Georgia;border-radius:22px;box-shadow:0 7px 0 #0008}
+.icones{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.icones button{min-height:15vh;border:2px solid #f4c04e;border-radius:18px;background:#0008;color:#fff}.icones b{display:block;font-size:2.4rem}
+#page{position:fixed;inset:0;overflow:auto;padding:10px;background:radial-gradient(circle at 50% 0,var(--f),#081020 75%);z-index:5}#page[hidden]{display:none}
+#porte{position:fixed;inset:0;margin:0;width:100%;border-radius:0;z-index:20;font-size:1.6rem}
+@media(orientation:landscape){.tuiles button{min-height:28vh}.icones{grid-template-columns:repeat(6,1fr)}.icones button{min-height:24vh}h1{font-size:1.2rem}.c{width:40px;height:56px;font-size:1rem}.boite{padding:3px;margin:3px auto}}
+</style></head><body>
+<h1 id="titre"></h1><div id="menu"></div><div id="jeu"></div><div id="page"></div>
+<script src="/commun.js"></script>
 <script>
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), jeu = q.get('jeu') || 'echecs';
 const INFOS = { echecs: ['♞ Échecs', '#24508f', 'Matez le roi adverse. Promotion automatique en dame.'], dames: ['⚫ Dames', '#8a5a20', 'Dames 10×10 : la prise la plus longue est obligatoire.'], poker: ['♠️ Poker', '#8c1f38', 'Texas Hold’em en face à face, 10 mains, jetons fictifs.'] };
@@ -22,16 +28,34 @@ const el = (parent, type, texte = '', clic) => { const e = document.createElemen
 function habiller() { const t = THEMES.find(x => x[0] === st.theme); document.body.style.cssText = `--f:${INFOS[jeu][1]};--c1:${t[2]};--c2:${t[3]}`; }
 $('titre').textContent = INFOS[jeu][0]; habiller();
 function menu() {
-  const m = $('menu'); m.replaceChildren();
-  el(m, 'div', `${p.avatar} ${p.nom} · 🪙 ${p.pieces} · ${st.g} victoires sur ${st.j}`).className = 'boite';
-  el(m, 'button', '🌍 Partie en ligne', () => entrer('ligne')); el(m, 'button', '👥 Inviter un ami', () => entrer('ami'));
-  const c = el(m, 'input'); c.placeholder = 'Code'; c.size = 6; el(m, 'button', 'Rejoindre', () => c.value && entrer('ami', c.value));
-  el(m, 'br'); el(m, 'button', '🏆 Classement', () => classer()); el(m, 'button', '🛒 Boutique', boutique); el(m, 'button', '🎯 Défis et succès', defis);
-  el(m, 'div', INFOS[jeu][2]).className = 'boite';
+  const m = $('menu'); m.replaceChildren(); page(true);
+  el(m, 'div', `${p.avatar} ${p.nom} · ${rang(st.pts || 0)[0]} · 🪙 ${p.pieces} · ${st.g}/${st.j} victoires`).className = 'boite';
+  const t = el(m, 'div'); t.className = 'tuiles';
+  el(t, 'button', '🌍 Partie en ligne', () => entrer('ligne')); el(t, 'button', '👥 Jouer avec un ami', () => entrer('ami'));
+  const n = el(m, 'div'); n.className = 'icones';
+  [['🏆', 'Classement', () => classer()], ['🥇', 'Ligues', ligues], ['🛒', 'Boutique', boutique], ['🎯', 'Défis', defis], ['📖', 'Tutoriel', () => tuto(0)], ['🏠', 'Accueil', () => location.href = '/']]
+    .forEach(([ic, nom, f]) => { const b = el(n, 'button', nom, f), g = document.createElement('b'); g.textContent = ic; b.prepend(g); });
 }
-function page() { const x = $('page'); x.replaceChildren(); return x; }
+function page(fermer) {
+  const x = $('page'); x.replaceChildren(); x.hidden = !!fermer;
+  if (!fermer) el(x, 'button', '✕ Retour', () => x.hidden = true);
+  return x;
+}
+const TUTOS = {
+  echecs: ['Le but : attaquer le roi adverse sans qu’il puisse s’échapper (mat).', 'La tour va en ligne droite, le fou en diagonale, la dame fait les deux.', 'Le cavalier saute en L. Le roi avance d’une case.', 'Le pion avance tout droit et prend en diagonale.', 'Touchez une pièce puis une case verte.'],
+  dames: ['Les pions avancent d’une case en diagonale.', 'La prise est obligatoire, en avant comme en arrière, et la plus longue d’abord.', 'Au bout du plateau, le pion devient une dame qui glisse en diagonale.', 'Vous gagnez si l’adversaire ne peut plus jouer.'],
+  poker: ['Vous avez 2 cartes, puis 5 cartes communes arrivent en 3 temps.', 'Parole : ne rien miser. Suivre : égaler la mise. Se coucher : abandonner la main.', 'Du plus faible au plus fort : paire, double paire, brelan, suite, couleur, full, carré, quinte flush.', 'Après 10 mains, le plus de jetons gagne.']
+};
+function tuto(n) {
+  const x = page(); el(x, 'h1', '📖 Tutoriel'); el(x, 'div', TUTOS[jeu][n]).className = 'boite';
+  if (n < TUTOS[jeu].length - 1) el(x, 'button', `Suivant ${n + 1}/${TUTOS[jeu].length}`, () => tuto(n + 1));
+}
+function ligues() {
+  const x = page(); el(x, 'h1', '🥇 Ligues');
+  RANGS.forEach(r => el(x, 'div', `${r[0]} ${r[1]} · ${r[2]} points${rang(st.pts || 0) === r ? ' ← vous' : ''}`).className = 'boite');
+}
 async function classer(region) {
-  const x = page();
+  const x = page(); el(x, 'h1', '🏆 Classement');
   el(x, 'button', '🇫🇷 Général', () => classer()); el(x, 'button', '📍 Ma région', () => classer(true));
   if (region && !p.region) return el(x, 'div', 'Choisissez d’abord votre région dans le classement de la belote.').className = 'boite';
   let l = await (await fetch('/rangs?jeu=' + jeu)).json();
@@ -56,7 +80,7 @@ function defis() {
 }
 function terminer(gagne) {
   const jour = new Date().toDateString(); if (st.jour !== jour) Object.assign(st, { jour, jj: 0, jg: 0 });
-  st.j++; st.jj++; let gain = gagne ? 80 : 30;
+  st.j++; st.jj++; st.pts = Math.max(0, (st.pts || 0) + (gagne ? 25 : -5)); let gain = gagne ? 80 : 30;
   if (gagne) { st.g++; if (++st.jg === 1) gain += 150; }
   if (st.jj === 3) gain += 100;
   p.pieces += gain; p.xp += gain; sauver(); return gain;
@@ -76,7 +100,7 @@ function dessiner() {
   const nom = i => s.joueurs[i] ? `${s.joueurs[i].av} ${s.joueurs[i].nom}` : '…';
   if (s.attente) {
     el(z, 'div', `🔎 En attente d’un adversaire · code ${s.code}`).className = 'boite';
-    amis.filter(a => a.enLigne).forEach(a => el(z, 'button', 'Inviter ' + a.nom, () => { liaison({ a: a.id, jeu, code: s.code }); alert('Invitation envoyée'); }));
+    el(z, 'button', '👥 Inviter un ami', () => choisirAmi(jeu, s.code));
     return el(z, 'button', 'Annuler', quitter);
   }
   const haut = el(z, 'div', `${nom(1 - s.moi)}${s.tour === 1 - s.moi ? ' ⏳' : ''}`); haut.className = 'boite';
@@ -110,12 +134,10 @@ function dessiner() {
   }
   el(z, 'button', s.fini ? '🏠 Menu' : '✕ Quitter', () => (s.fini || confirm('Quitter compte comme une défaite. Continuer ?')) && quitter());
 }
-async function liaison(inviter) {
-  try {
-    const r = await (await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: p.pid, nom: p.nom, av: p.avatar, liste: p.amis || [], inviter }) })).json();
-    amis = r.liste;
-  } catch {}
-}
-liaison(); setInterval(liaison, 10000);
+const sens = jeu === 'poker' ? ['landscape', 'paysage'] : ['portrait', 'portrait'];
+const porte = el(document.body, 'button', `📱 Touchez pour passer en mode ${sens[1]}`, () => {
+  porte.remove(); document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock(sens[0])).catch(() => {});
+});
+porte.id = 'porte';
 menu(); if (q.get('code')) entrer('ami', q.get('code'));
 </script></body></html>

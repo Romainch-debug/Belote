@@ -159,6 +159,9 @@ main>h1{font-size:2.8rem;filter:drop-shadow(0 4px 0 #5a3200)}
 body:not(.jeu) main{height:100dvh;overflow:hidden;padding:6px}body:not(.jeu) main>h1{display:none}
 #choix{grid-template-columns:repeat(3,1fr)}#choix .t2{grid-column:auto}.tuile{min-height:min(125px,32vh);font-size:1.05rem;padding:8px}
 #nav{flex-wrap:wrap;overflow:visible;position:static}#nav button{padding:6px;font-size:.7rem}
+#nav{display:grid!important;grid-template-columns:repeat(6,1fr);gap:8px;background:none;border:0;padding:0}
+#nav button{min-height:19vh;font-size:.75rem;font-weight:700;background:linear-gradient(#2a539a,#102247);border:2px solid #f4c04e;border-radius:16px;box-shadow:0 4px 0 #0008}
+#nav b,#muet{display:block;font-size:2rem}.tuile{min-height:27vh!important}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Jeu de Belote</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -177,7 +180,7 @@ body:not(.jeu) main{height:100dvh;overflow:hidden;padding:6px}body:not(.jeu) mai
 <div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="rang">🏆 Classement</button> <button id="defis">🎯 Défis du jour</button> <button id="moncode">🔑 Mon code</button> <button id="muet">🔊</button> <button id="modifier">Modifier mon profil</button></div>
 <div id="choix">
 <button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie en ligne<small>Trouver des joueurs</small></button>
-<button class="tuile t3" data-mode="create" data-s="♦">👥 Inviter des amis<small>Table privée avec un lien</small></button>
+<button class="tuile t3" data-mode="create" data-s="♦">👥 Jouer avec un ami<small>Table privée avec un lien</small></button>
 <div class="tuile t4" data-s="♣"><input id="code" placeholder="Code de la table" maxlength="5"><button data-mode="code">Rejoindre</button><button data-mode="voir">👁 Regarder</button></div>
 </div>
 <nav id="nav"></nav>
@@ -207,6 +210,7 @@ body:not(.jeu) main{height:100dvh;overflow:hidden;padding:6px}body:not(.jeu) mai
 <h2 id="bsolde"></h2><div id="onglets"></div><div id="articles"></div><button id="fermer">Retour au menu</button></div>
 <div id="classement" class="voile" hidden><h1>🏆 Classement général</h1><p>🥉 Bronze · 🥈 Argent · 🥇 Or · 🛡️ Platine · 💎 Diamant · 👑 Légende</p><p>Victoire : points marqués ÷ 5. Défaite : moins les points adverses ÷ 20.</p><div id="vues"></div><ol id="podium"></ol><button id="retour">Retour au menu</button></div>
 <div id="recompense" class="voile" hidden><div class="panneau"><div style="font-size:3.5rem">🎁</div><h2 id="rtitre"></h2><h1 id="rgain"></h1><button id="continuer">Continuer</button></div></div>
+<script src="/commun.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COUL = ['♠','♥','♦','♣'], RANG = ['7','8','9','10','V','D','R','A'];
@@ -537,12 +541,7 @@ async function actualiser() {
   try {
     const r = await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [], region: profil.region || '', club: profil.club || '' }) });
     moi = await r.json();
-    const iv = moi.invitation;
-    if (iv && iv.t > +(sessionStorage.vu || 0) && !avant) {
-      sessionStorage.vu = iv.t;
-      if (confirm(iv.de + ' vous invite à jouer : ' + iv.jeu)) location.href = iv.jeu === 'belote' ? '/belote?table=' + iv.code : `/jeux?jeu=${iv.jeu}&code=${iv.code}`;
-    }
-  } catch {}
+      } catch {}
 }
 setInterval(actualiser, 15000);
 
@@ -597,8 +596,6 @@ function ambiance() {
   audio ||= new AudioContext(); jouer(); musique = setInterval(jouer, 2400);
 }
 const onglet = (texte, action) => ajouter($('nav'), 'button', texte, action);
-onglet('🏠 Jouer', () => $('page').hidden = true);
-onglet('👥 Amis', pageAmis);
 onglet('🥇 Ligue', async () => {
   await actualiser();
   const mon = rangDe(moi.points), suivant = RANGS[RANGS.indexOf(mon) + 1];
@@ -614,6 +611,8 @@ onglet('📖 Tutoriel', () => tutoriel());
 onglet('🎵 Musique', ambiance);
 onglet('🎮 Autres jeux', () => location.href = '/');
 $('nav').append($('modifier'), $('moncode'), $('muet'));
+document.querySelectorAll('#nav button:not(#muet)').forEach(b => { const [i, ...nom] = b.textContent.split(' '), gros = document.createElement('b'); gros.textContent = i; b.replaceChildren(gros, nom.join(' ')); });
+if (profil && $('code').value) connecter('code');
 if (profil) { actualiser(); if (!profil.tuto) { profil.tuto = true; sauver(); tutoriel(); } }
 
 if (profil) montrer(true); else $('profil').hidden = false;
@@ -733,10 +732,7 @@ function afficher(s) {
       const lien = location.origin + '/belote?table=' + s.code;
       navigator.clipboard.writeText(lien).then(() => annoncer('Lien copié'), () => prompt('Lien à envoyer', lien));
     });
-    moi.liste.filter(a => a.enLigne).forEach(a => bouton('Inviter ' + a.nom, () => {
-      fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [], inviter: { a: a.id, jeu: 'belote', code: s.code } }) });
-      annoncer('Invitation envoyée');
-    }));
+    bouton('👥 Inviter un ami', () => choisirAmi('belote', s.code));
     bouton('Changer de place', () => envoyer({ t: 'swap' }));
     if (s.host) bouton('Lancer la partie', () => envoyer({ t: 'start' }));
   }
