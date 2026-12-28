@@ -124,6 +124,21 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 #page{z-index:11;justify-content:flex-start;text-align:center}#page>*{flex:none}#pcorps{width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
 .quete button{margin:4px;padding:6px 10px;font-size:.8rem}
 .n{cursor:pointer}.n u{position:absolute;left:0;bottom:-7px;height:4px;border-radius:4px;background:var(--or)}
+#boutique{background:radial-gradient(circle at 50% 0,#a8641f,#2a1406 70%)}
+#classement{background:radial-gradient(circle at 50% 0,#8a6a12,#141004 70%)}
+#quetes{background:radial-gradient(circle at 50% 0,#b0303a,#22070c 70%)}
+#page{background:radial-gradient(circle at 50% 0,#24508f,#081226 70%)}
+#page[data-t="👥"]{background:radial-gradient(circle at 50% 0,#14806a,#04211c 70%)}
+#page[data-t="🥇"]{background:radial-gradient(circle at 50% 0,#5b3596,#120828 70%)}
+#page[data-t="🏅"]{background:radial-gradient(circle at 50% 0,#9a5a10,#1f1003 70%)}
+#page[data-t="📖"]{background:radial-gradient(circle at 50% 0,#2f6b2f,#08180a 70%)}
+#page::before{content:attr(data-t);font-size:3.5rem;animation:pouls 1s;flex:none}
+.hero,.rang,#podium li{border:2px solid var(--r);box-shadow:0 0 14px color-mix(in srgb,var(--r) 45%,transparent);border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--r) 30%,transparent),#0008)}
+.hero{padding:14px}.hero b{display:block;font-size:4rem}
+.rang,#classement #podium li{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.rang b{font-size:2rem}.rang i,#podium i{margin-left:auto;font-style:normal;opacity:.85}.rang.moi{scale:1.04;border-width:4px}
+#podium b{min-width:2rem;font-size:1.4rem}#podium em{font-style:normal;font-size:1.7rem}#podium u{text-decoration:none;font-size:1.5rem}
+#classement #podium li.top0{padding:20px 14px;font-size:1.25rem}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -170,7 +185,7 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 <div id="boutique" class="voile" hidden>
 <svg viewBox="0 0 400 120" width="100%" style="max-width:460px"><rect x="30" y="34" width="340" height="84" rx="6" fill="#7a4a24"/><rect x="52" y="60" width="90" height="46" fill="#ffe29a"/><rect x="258" y="60" width="90" height="46" fill="#ffe29a"/><rect x="170" y="56" width="60" height="62" rx="28" fill="#3d2210"/><g font-size="26" text-anchor="middle"><text x="97" y="93">🃏</text><text x="303" y="93">👑</text></g><path d="M20 36h360l-20-30H40z" fill="#c4232b"/><path d="M80 6h40l-4 30H68zM180 6h40l5 30h-50zM280 6h40l12 30h-48z" fill="#fffdf7"/><g fill="#c4232b"><circle cx="45" cy="36" r="14"/><circle cx="101" cy="36" r="14"/><circle cx="157" cy="36" r="14"/><circle cx="243" cy="36" r="14"/><circle cx="299" cy="36" r="14"/><circle cx="355" cy="36" r="14"/></g><text x="200" y="27" text-anchor="middle" font-size="19" font-family="Young Serif,serif" fill="#0b1830" stroke="#f4c04e" stroke-width="5" paint-order="stroke">LA BOUTIQUE</text></svg>
 <h2 id="bsolde"></h2><div id="onglets"></div><div id="articles"></div><button id="fermer">Retour au menu</button></div>
-<div id="classement" class="voile" hidden><h1>🏆 Classement général</h1><p>Victoire contre des bots : 1 point. Avec d’autres joueurs : 3 points.</p><ol id="podium"></ol><button id="retour">Retour au menu</button></div>
+<div id="classement" class="voile" hidden><h1>🏆 Classement général</h1><p>🥉 Bronze · 🥈 Argent · 🥇 Or · 🛡️ Platine · 💎 Diamant · 👑 Légende</p><p>Victoire : points marqués ÷ 5. Défaite : moins les points adverses ÷ 20.</p><ol id="podium"></ol><button id="retour">Retour au menu</button></div>
 <div id="recompense" class="voile" hidden><div class="panneau"><div style="font-size:3.5rem">🎁</div><h2 id="rtitre"></h2><h1 id="rgain"></h1><button id="continuer">Continuer</button></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -398,8 +413,13 @@ $('rang').onclick = async () => {
   try {
     const liste = await (await fetch('/classement')).json();
     $('podium').replaceChildren(...liste.map((x, n) => {
-      const li = document.createElement('li');
-      li.textContent = `${['🥇', '🥈', '🥉'][n] || n + 1 + '.'} ${x.av} ${x.nom} : ${x.points} pts (${x.v}/${x.n} victoires)`;
+      const r = rangDe(x.points), li = document.createElement('li');
+      li.style.setProperty('--r', r[3]);
+      li.className = n < 3 ? 'top top' + n : '';
+      for (const [type, texte] of [['b', ['🥇', '🥈', '🥉'][n] || n + 1], ['em', x.av], ['span', x.nom], ['u', r[1]], ['i', `${x.points} pts · ${x.v}/${x.n}`]]) {
+        const e = document.createElement(type); e.textContent = texte; li.append(e);
+      }
+      li.title = 'Ligue ' + r[0];
       return li;
     }));
     if (!liste.length) $('podium').textContent = 'Personne pour l’instant. Terminez une partie pour être le premier !';
@@ -422,9 +442,11 @@ for (let i = 0; i < 16; i++) {
   document.body.prepend(e);
 }
 let spectateur = false, moi = { moi: '', points: 0, liste: [] }, musique, note = 0;
-const ligue = p => p >= 100 ? '💠 Ligue Diamant' : p >= 50 ? '💎 Ligue Platine' : p >= 25 ? '🥇 Ligue Or' : p >= 10 ? '🥈 Ligue Argent' : '🥉 Ligue Bronze';
+const RANGS = [['Bronze', '🥉', 0, '#cd7f32'], ['Argent', '🥈', 300, '#c3cbd8'], ['Or', '🥇', 800, '#f4c04e'], ['Platine', '🛡️', 1800, '#5fe0c8'], ['Diamant', '💎', 3500, '#6fc3ff'], ['Légende', '👑', 6000, '#d183ff']];
+const rangDe = p => RANGS.filter(r => p >= r[2]).pop();
+const ligue = p => `${rangDe(p)[1]} Ligue ${rangDe(p)[0]}`;
 const propre = t => String(t || '');
-function page(titre, html, texte = '') { $('ptitre').textContent = titre; $('ptexte').textContent = texte; $('pcorps').innerHTML = html; $('page').hidden = false; }
+function page(titre, html, texte = '') { $('page').dataset.t = [...titre][0]; $('ptitre').textContent = titre; $('ptexte').textContent = texte; $('pcorps').innerHTML = html; $('page').hidden = false; }
 $('pfermer').onclick = () => $('page').hidden = true;
 const ajouter = (parent, type, texte, action) => { const e = document.createElement(type); e.textContent = texte; if (action) e.onclick = action; parent.append(e); return e; };
 
@@ -490,7 +512,14 @@ function ambiance() {
 const onglet = (texte, action) => ajouter($('nav'), 'button', texte, action);
 onglet('🏠 Jouer', () => $('page').hidden = true);
 onglet('👥 Amis', pageAmis);
-onglet('🥇 Ligue', async () => { await actualiser(); page(ligue(moi.points), '', `${moi.points} points classés. Argent à 10, Or à 25, Platine à 50, Diamant à 100.`); });
+onglet('🥇 Ligue', async () => {
+  await actualiser();
+  const mon = rangDe(moi.points), suivant = RANGS[RANGS.indexOf(mon) + 1];
+  page('🥇 Les ligues', `<div class="hero" style="--r:${mon[3]}"><b>${mon[1]}</b>Ligue ${mon[0]}<br>${moi.points} points
+    ${suivant ? `<progress max="${suivant[2] - mon[2]}" value="${moi.points - mon[2]}"></progress>Encore ${suivant[2] - moi.points} points avant ${suivant[0]}` : '<br>Rang maximal'}</div>` +
+    RANGS.map(r => `<div class="rang${r === mon ? ' moi' : ''}" style="--r:${r[3]}"><b>${r[1]}</b><span>${r[0]}</span><i>${r[2]} pts</i></div>`).join(''),
+    'Victoire : vos points marqués ÷ 5. Défaite : moins les points adverses ÷ 20.');
+});
 $('nav').append($('ouvrir'), $('rang'), $('defis'));
 onglet('🏅 Succès', pageSucces);
 onglet('📖 Tutoriel', () => tutoriel());
@@ -638,6 +667,7 @@ function afficher(s) {
   if (s.phase === 'over') {
     const gagne = s.score[eq] > s.score[1 - eq];
     msg += gagne ? ' Partie gagnée !' : ' Partie perdue.';
+    if (!s.spec) msg += gagne ? ` +${Math.round(s.score[eq] / 5)} points classés` : ` −${Math.round(s.score[1 - eq] / 20)} points classés`;
     if (p && p.phase !== 'over') {
       if (profil && !spectateur) { if (gagne && s.msg.includes('Capot')) profil.capot = true; profil.jouees++; if (gagne) profil.gagnees++; sauver(); suivre('partie'); if (gagne) suivre('victoire'); }
       if (gagne) { confettis(); [523, 659, 784, 1047].forEach((f, i) => son(f, .25, i * .14)); }

@@ -61,7 +61,9 @@ function noter(R) {
     if (!humains.includes(p)) return;
     const j = classement.get(p.pid) || { points: 0, v: 0, n: 0 };
     j.nom = p.name; j.av = p.av; j.n++;
-    if (i % 2 === gagnant) { j.v++; j.points += humains.length > 1 ? 3 : 1; }
+    const camp = i % 2;
+    if (camp === gagnant) { j.v++; j.points += Math.round(R.score[camp] / 5); }
+    else j.points = Math.max(0, j.points - Math.round(R.score[1 - camp] / 20));
     classement.set(p.pid, j);
   });
   if (charge) db('SET', 'classement', JSON.stringify([...classement])).catch(e => console.error(e.message));
