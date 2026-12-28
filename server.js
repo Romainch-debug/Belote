@@ -19,6 +19,16 @@ const web = http.createServer((q, r) => {
     r.writeHead(200, { 'Content-Type': 'application/json' });
     return r.end(JSON.stringify([...classement.values()].sort((a, b) => b.points - a.points).slice(0, 50)));
   }
+  
+if (q.url === '/googleeab3f7c126cab969.html') {
+  r.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8'
+  });
+  return r.end(
+    'google-site-verification: googleeab3f7c126cab969.html'
+  );
+}
+
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(path.join(__dirname, 'index.html')).pipe(r);
 });
