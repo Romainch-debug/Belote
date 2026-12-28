@@ -119,6 +119,11 @@ h1{background:linear-gradient(100deg,#f4c04e 30%,#fff6cf 50%,#f4c04e 70%) 0/200%
 .n{background:linear-gradient(150deg,#1b3563ee,#06101fee);box-shadow:0 4px 10px #0008}.n em{width:34px;height:34px;box-shadow:0 0 0 2px #fff8;font-size:1.3rem}
 button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}button:active{scale:.96}
 #choix .tuile{text-shadow:0 2px 4px #0008;box-shadow:inset 0 2px 0 #fff4,0 6px 0 #0006,0 10px 24px #0007}
+#nav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:6px;background:#06101fee;border-radius:16px;border:1px solid #f4c04e66;position:sticky;bottom:4px}
+#nav button{flex:1 0 auto;font-size:.75rem;padding:9px;background:#fff1;color:#fff;box-shadow:none}
+#page{z-index:11;justify-content:flex-start;text-align:center}#page>*{flex:none}#pcorps{width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
+.quete button{margin:4px;padding:6px 10px;font-size:.8rem}
+.n{cursor:pointer}.n u{position:absolute;left:0;bottom:-7px;height:4px;border-radius:4px;background:var(--or)}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Le Dix de Der</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -138,8 +143,9 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 <button class="tuile" data-mode="bots" data-s="♠">🤖 Contre des bots<small>Une partie tout de suite</small></button>
 <button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie rapide<small>Contre des joueurs en ligne</small></button>
 <button class="tuile t3" data-mode="create" data-s="♦">👥 Inviter des amis<small>Table privée avec un lien</small></button>
-<div class="tuile t4" data-s="♣"><input id="code" placeholder="Code de la table" maxlength="5"><button data-mode="code">Rejoindre</button></div>
+<div class="tuile t4" data-s="♣"><input id="code" placeholder="Code de la table" maxlength="5"><button data-mode="code">Rejoindre</button><button data-mode="voir">👁 Regarder</button></div>
 </div>
+<nav id="nav"></nav>
 </section>
 <section id="jeu" hidden>
 <aside>
@@ -158,6 +164,7 @@ button{transition:filter .15s,scale .15s}button:hover{filter:brightness(1.12)}bu
 </section>
 </main>
 <div id="banniere"></div>
+<div id="page" class="voile" hidden><h1 id="ptitre"></h1><p id="ptexte"></p><div id="pcorps"></div><button id="pfermer">Retour</button></div>
 <div id="quetes" class="voile" hidden><h1>🎯 Défis du jour</h1><div id="lquetes"></div><button id="qfermer">Retour au menu</button></div>
 <div id="entree" class="voile"><div style="font-size:4rem">♠ ♥ ♦ ♣</div><h1>Le Dix de Der</h1><button>Toucher pour jouer</button></div>
 <div id="boutique" class="voile" hidden>
@@ -229,10 +236,11 @@ function confettis() {
 const envoyer = o => ws.readyState === 1 && ws.send(JSON.stringify(o));
 function connecter(mode) {
   if (mode !== 'code') dernierMode = mode;
+  spectateur = mode === 'voir';
   localStorage.nom = $('nom').value;
   $('charge').hidden = false; $('attente').textContent = 'Connexion à la table…';
   ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
-  ws.onopen = () => envoyer({ t: 'join', mode, token, name: $('nom').value, pid: profil.pid, av: profil.avatar, niveau: niveauBot(), code: code || $('code').value.trim() });
+  ws.onopen = () => envoyer({ t: 'join', mode, token, name: $('nom').value, pid: profil.pid, av: profil.avatar, niveau: niveauBot(), titre: profil.titre, cadre: BOUTIQUE.cadre[profil.cadre][1], code: code || $('code').value.trim() });
   ws.onmessage = e => {
     const s = JSON.parse(e.data);
     if (s.t === 'chat') return bulle(s.from, s.text);
@@ -240,7 +248,7 @@ function connecter(mode) {
     if (s.t === 'error') { alert(s.text); code = ''; ws.onclose = null; ws.close(); $('accueil').hidden = false; $('jeu').hidden = true; document.body.className = ''; return; }
     code = s.code; afficher(s);
   };
-  ws.onclose = () => { $('charge').hidden = true; $('msg').textContent = 'Connexion perdue, reconnexion…'; setTimeout(() => connecter('code'), 2000); };
+  ws.onclose = () => { $('charge').hidden = true; $('msg').textContent = 'Connexion perdue, reconnexion…'; setTimeout(() => connecter(spectateur ? 'voir' : 'code'), 2000); };
 }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
   if (matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock('landscape')).catch(() => {});
@@ -267,7 +275,7 @@ function duJour() {
   return profil.defis.n;
 }
 function suivre(type) {
-  if (!profil) return;
+  if (!profil || spectateur) return;
   const n = duJour(); n[type] = (n[type] || 0) + 1;
   const d = DEFIS.find(x => x[0] === type);
   if (n[type] === d[1]) { profil.pieces += d[2]; profil.xp += d[2]; setTimeout(() => annoncer(`Défi réussi +${d[2]} 🪙`), 3800); }
@@ -311,7 +319,7 @@ function son(f, d = .08, quand = 0) {
 }
 function quitter() {
   envoyer({ t: 'quit' }); ws.onclose = null; ws.onmessage = null; ws.close();
-  code = ''; avant = null; finDonne = 0; $('code').value = '';
+  code = ''; avant = null; spectateur = false; finDonne = 0; $('code').value = '';
   $('pli').replaceChildren(); document.body.className = ''; $('jeu').hidden = true; montrer(true);
 }
 const liste = texte => Object.fromEntries(texte.split(';').map(x => { const [n, p, ...v] = x.split(','); return [n, [+p, ...v]]; }));
@@ -332,7 +340,7 @@ function habiller() {
   st.setProperty('--cadre', val('cadre', 1)); st.setProperty('--bord', val('bord', 1));
   $('solde').textContent = `${profil.titre} · Niveau ${1 + Math.floor(profil.xp / 200)} · 🪙 ${profil.pieces} · Bots : ${['débutants', 'confirmés', 'experts'][niveauBot()]}`;
 }
-function gagner(n) { if (!profil) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
+function gagner(n) { if (!profil || spectateur) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
 function recompense(titre, n) {
   if (!profil) return;
   profil.pieces += n; profil.xp += n; sauver(); habiller();
@@ -413,6 +421,82 @@ for (let i = 0; i < 16; i++) {
   Object.assign(e.style, { left: i * 6.3 + '%', fontSize: 20 + (i * 17) % 40 + 'px', animationDuration: 12 + (i * 7) % 11 + 's', animationDelay: -i * 3 + 's' });
   document.body.prepend(e);
 }
+let spectateur = false, moi = { moi: '', points: 0, liste: [] }, musique, note = 0;
+const ligue = p => p >= 100 ? '💠 Ligue Diamant' : p >= 50 ? '💎 Ligue Platine' : p >= 25 ? '🥇 Ligue Or' : p >= 10 ? '🥈 Ligue Argent' : '🥉 Ligue Bronze';
+const propre = t => String(t || '');
+function page(titre, html, texte = '') { $('ptitre').textContent = titre; $('ptexte').textContent = texte; $('pcorps').innerHTML = html; $('page').hidden = false; }
+$('pfermer').onclick = () => $('page').hidden = true;
+const ajouter = (parent, type, texte, action) => { const e = document.createElement(type); e.textContent = texte; if (action) e.onclick = action; parent.append(e); return e; };
+
+async function actualiser() {
+  if (!profil) return;
+  try {
+    const r = await fetch('/amis', { method: 'POST', body: JSON.stringify({ pid: profil.pid, nom: profil.nom, av: profil.avatar, liste: profil.amis || [] }) });
+    moi = await r.json();
+  } catch {}
+}
+setInterval(actualiser, 15000);
+
+async function pageAmis() {
+  await actualiser();
+  page('👥 Amis', '', `Votre code ami : ${moi.moi}`);
+  const c = $('pcorps'), champ = ajouter(c, 'input', '');
+  champ.placeholder = 'Code ami'; champ.maxLength = 8;
+  ajouter(c, 'button', 'Ajouter', () => {
+    const id = champ.value.trim().toUpperCase();
+    if (!/^[0-9A-F]{8}$/.test(id) || id === moi.moi) return annoncer('Code invalide');
+    profil.amis = [...new Set([...(profil.amis || []), id])]; sauver(); pageAmis();
+  });
+  moi.liste.forEach(a => {
+    const l = ajouter(c, 'div', `${a.enLigne ? '🟢' : '⚪'} ${a.av} ${a.nom} · ${ligue(a.points)} `);
+    l.className = 'panneau quete';
+    if (a.table) for (const [texte, mode] of [['Rejoindre', 'code'], ['👁 Regarder', 'voir']])
+      ajouter(l, 'button', texte, () => { $('page').hidden = true; code = a.table; connecter(mode); });
+    ajouter(l, 'button', '✕', () => { profil.amis = profil.amis.filter(x => x !== a.id); sauver(); pageAmis(); });
+  });
+}
+const SUCCES = [
+  ['Première partie', p => p.jouees >= 1], ['Première victoire', p => p.gagnees >= 1], ['10 victoires', p => p.gagnees >= 10],
+  ['Capot gagnant', p => p.capot], ['Niveau 5', p => p.xp >= 800], ['Riche : 1000 pièces', p => p.pieces >= 1000],
+  ['Collectionneur : 5 achats', p => p.achats.length >= 5], ['Sociable : 1 ami', p => p.amis?.length]
+];
+function pageSucces() {
+  profil.succes ||= [];
+  SUCCES.forEach(([nom, ok]) => {
+    if (!profil.succes.includes(nom) && ok(profil)) { profil.succes.push(nom); profil.pieces += 100; annoncer('Succès +100 🪙'); }
+  });
+  sauver(); habiller();
+  page('🏅 Succès', SUCCES.map(([nom]) => `<div class="panneau quete">${profil.succes.includes(nom) ? '✅' : '🔒'} ${nom}</div>`).join(''), 'Chaque succès rapporte 100 pièces');
+}
+const TUTO = [
+  ['Les équipes', 'Vous jouez à 4. Votre partenaire est en face de vous. La partie se gagne à 500 points.'],
+  ['La prise', 'Après 5 cartes, on retourne une carte. Prenez si vous avez de bons atouts, surtout le valet ou le 9. Il faut ensuite faire plus de points que l’adversaire.'],
+  ['Valeur à l’atout', 'Du plus fort au plus faible : Valet 20, 9 14, As 11, 10 10, Roi 4, Dame 3, puis 8 et 7.'],
+  ['Hors atout', 'As 11, 10 10, Roi 4, Dame 3, Valet 2, puis 9, 8 et 7.'],
+  ['Jouer un pli', 'Fournissez la couleur demandée. Sinon coupez à l’atout, sauf si votre partenaire est maître. À l’atout, montez si vous le pouvez.'],
+  ['Bonus', 'Belote-rebelote (roi et dame d’atout) 20, dernier pli 10, tierce 20, cinquante 50, cent 100, carrés jusqu’à 200.'],
+  ['Le chrono', 'Vous avez 20 secondes par tour. Ensuite un bot joue à votre place.']
+];
+function tutoriel(n = 0) {
+  page(`📖 ${TUTO[n][0]}`, '', TUTO[n][1]);
+  if (n < TUTO.length - 1) ajouter($('pcorps'), 'button', `Suivant (${n + 1}/${TUTO.length})`, () => tutoriel(n + 1));
+}
+function ambiance() {
+  if (musique) { clearInterval(musique); musique = 0; return; }
+  const accords = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
+  const jouer = () => { if (muet) return; accords[note++ % 4].forEach((f, i) => { son(f, 2.2, i * .15); son(f * 2, .5, .9 + i * .4); }); };
+  audio ||= new AudioContext(); jouer(); musique = setInterval(jouer, 2400);
+}
+const onglet = (texte, action) => ajouter($('nav'), 'button', texte, action);
+onglet('🏠 Jouer', () => $('page').hidden = true);
+onglet('👥 Amis', pageAmis);
+onglet('🥇 Ligue', async () => { await actualiser(); page(ligue(moi.points), '', `${moi.points} points classés. Argent à 10, Or à 25, Platine à 50, Diamant à 100.`); });
+$('nav').append($('ouvrir'), $('rang'), $('defis'));
+onglet('🏅 Succès', pageSucces);
+onglet('📖 Tutoriel', () => tutoriel());
+onglet('🎵 Musique', ambiance);
+if (profil) { actualiser(); if (!profil.tuto) { profil.tuto = true; sauver(); tutoriel(); } }
+
 if (profil) montrer(true); else $('profil').hidden = false;
 
 function bouton(texte, action) {
@@ -555,15 +639,25 @@ function afficher(s) {
     const gagne = s.score[eq] > s.score[1 - eq];
     msg += gagne ? ' Partie gagnée !' : ' Partie perdue.';
     if (p && p.phase !== 'over') {
-      if (profil) { profil.jouees++; if (gagne) profil.gagnees++; sauver(); suivre('partie'); if (gagne) suivre('victoire'); }
+      if (profil && !spectateur) { if (gagne && s.msg.includes('Capot')) profil.capot = true; profil.jouees++; if (gagne) profil.gagnees++; sauver(); suivre('partie'); if (gagne) suivre('victoire'); }
       if (gagne) { confettis(); [523, 659, 784, 1047].forEach((f, i) => son(f, .25, i * .14)); }
-      recompense(gagne ? 'Victoire !' : 'Partie terminée', gagne ? 150 : 50);
+      if (!spectateur) recompense(gagne ? 'Victoire !' : 'Partie terminée', gagne ? 150 : 50);
     }
     if (dernierMode === 'bots' || dernierMode === 'quick') bouton('🔁 Rejouer', () => { const m = dernierMode; quitter(); connecter(m); });
     else if (s.host) bouton('🔁 Rejouer', () => envoyer({ t: 'start' }));
     bouton('🏠 Menu', quitter);
   }
   $('msg').textContent = msg;
+  for (let i = 0; i < 4; i++) {
+    const el = siege(i), pr = s.profils[i];
+    el.onclick = pr ? () => page(pr.av + ' ' + s.names[i], `<p>${ligue(pr.points)}</p><p>${pr.v} victoires sur ${pr.n} parties classées</p>`, propre(pr.titre)) : null;
+    if (pr) { el.querySelector('em').textContent = pr.av; if (pr.cadre) el.style.borderColor = pr.cadre; } else el.style.borderColor = '';
+    if (s.turn === i && s.reste) {
+      const barre = document.createElement('u'); el.append(barre);
+      barre.animate([{ width: Math.min(100, s.reste / 200) + '%' }, { width: '0%' }], { duration: s.reste, fill: 'forwards' });
+    }
+  }
+  if (s.spec) { $('actions').replaceChildren(); bouton('👁 Vous regardez · Quitter', quitter); }
   if (nouvelle && !calme) finDonne = Date.now() + 5200;
   const reste = finDonne - Date.now(), voir = v => $('actions').style.visibility = $('msg').style.visibility = v;
   voir(reste > 0 ? 'hidden' : '');

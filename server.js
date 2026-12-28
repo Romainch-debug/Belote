@@ -15,24 +15,33 @@ const web = http.createServer((q, r) => {
     });
     return;
   }
+  if (q.url === '/amis' && q.method === 'POST') {
+    let corps = '';
+    q.on('data', d => { corps += d; if (corps.length > 2000) q.destroy(); });
+    q.on('end', () => {
+      try { const d = JSON.parse(corps); if (typeof d.pid !== 'string') throw 0; r.end(JSON.stringify(amis(d))); }
+      catch { r.writeHead(400); r.end('null'); }
+    });
+    return;
+  }
   if (q.url === '/classement') {
     r.writeHead(200, { 'Content-Type': 'application/json' });
     return r.end(JSON.stringify([...classement.values()].sort((a, b) => b.points - a.points).slice(0, 50)));
   }
-  
-if (q.url === '/googleeab3f7c126cab969.html') {
-  r.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8'
-  });
-  return r.end(
-    'google-site-verification: googleeab3f7c126cab969.html'
-  );
-}
-
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(path.join(__dirname, 'index.html')).pipe(r);
 });
-const rooms = new Map();
+const rooms = new Map(), presence = new Map();
+const pubDe = pid => require('crypto').createHash('sha256').update(pid).digest('hex').slice(0, 8).toUpperCase();
+function amis({ pid, nom, av, liste }) {
+  const moi = pubDe(pid), points = id => [...classement].find(([p]) => pubDe(p) === id)?.[1];
+  presence.set(moi, { nom: String(nom).slice(0, 16), av: String(av).slice(0, 8), vu: Date.now() });
+  return { moi, points: classement.get(pid)?.points || 0, liste: (Array.isArray(liste) ? liste : []).slice(0, 30).map(id => {
+    const p = presence.get(id), j = points(id);
+    const table = [...rooms.values()].find(R => R.seats.some(x => x && x.ws && x.pid && pubDe(x.pid) === id))?.code;
+    return { id, nom: p?.nom || j?.nom || '?', av: p?.av || j?.av || '👤', points: j?.points || 0, enLigne: !!table || Date.now() - p?.vu < 40000, table };
+  }) };
+}
 let classement = new Map();
 const BASE = process.env.UPSTASH_REDIS_REST_URL, CLE = process.env.UPSTASH_REDIS_REST_TOKEN;
 const memoire = new Map();
@@ -83,11 +92,11 @@ function deal(R) {
   for (let i = 31; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; }
   R.hands = [0,1,2,3].map(() => d.splice(0, 5));
   Object.assign(R, { up: d.pop(), deck: d, phase: 'bid', turn: (R.dealer + 1) % 4, passes: 0,
-    trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1, ann: [0,0], vus: [] });
+    trump: null, taker: null, last: null, trick: [], pts: [0,0], tricks: [0,0], belote: -1, ann: [0,0], vus: [], cle: '' });
 }
 
 const PHRASES = ['Bonjour !','Bien joué !','Merci partenaire','Désolé…','À toi de jouer','Oh là là !','Belle donne','Bonne partie !'];
-const dire = (R, s, text) => R.seats.forEach(p => p && p.ws && send(p.ws, { t: 'chat', from: s, text }));
+const dire = (R, s, text) => [...R.seats.map(p => p?.ws), ...(R.voyeurs || [])].forEach(w => w && send(w, { t: 'chat', from: s, text }));
 
 function annonces(h, atout) {
   const a = [];
@@ -194,18 +203,26 @@ const human = p => p && p.ws;
 const send = (ws, o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
 
 function update(R) {
+  clearTimeout(R.botTimer);
+  let reste = 0;
+  if (R.phase === 'bid' || R.phase === 'play') {
+    const humain = human(R.seats[R.turn]), cle = [R.phase, R.turn, R.passes, R.hands[R.turn].length].join();
+    if (cle !== R.cle) { R.cle = cle; R.fin = Date.now() + (R.phase === 'bid' && !R.passes ? 26000 : 20000); }
+    if (humain) reste = Math.max(0, R.fin - Date.now());
+    R.botTimer = setTimeout(() => { bot(R); update(R); }, humain ? reste : R.phase === 'bid' ? (R.passes ? 1900 : 6000) : 1100);
+  }
   const host = R.seats.findIndex(human);
-  R.seats.forEach((p, i) => human(p) && send(p.ws, {
+  const etat = i => ({
+    reste, profils: R.seats.map(p => p && p.ws ? { av: p.av, titre: p.titre, cadre: p.cadre, ...(({ points = 0, v = 0, n = 0 }) => ({ points, v, n }))(classement.get(p.pid) || {}) } : null),
     t: 'state', code: R.code, you: i, host: i === host, phase: R.phase, turn: R.turn,
     names: R.seats.map((x, j) => x ? x.name + (x.ws ? '' : ' (bot)') : 'Bot ' + (j + 1)),
     free: R.seats.map(x => !x), hand: R.hands?.[i] || [], counts: R.hands?.map(h => h.length),
     up: R.up, first: R.passes < 4, trump: R.trump, taker: R.taker, trick: R.trick || [], last: R.last, pts: R.pts, tricks: R.tricks, dealer: R.dealer,
     score: R.score, gain: R.gain, msg: R.msg,
     legal: R.phase === 'play' && R.turn === i ? legal(R, i) : []
-  }));
-  clearTimeout(R.botTimer);
-  if ((R.phase === 'bid' || R.phase === 'play') && !human(R.seats[R.turn]))
-    R.botTimer = setTimeout(() => { bot(R); update(R); }, R.phase === 'bid' ? (R.passes ? 1900 : 6000) : 1100);
+  });
+  R.seats.forEach((p, i) => human(p) && send(p.ws, etat(i)));
+  R.voyeurs?.forEach(w => send(w, { ...etat(0), hand: [], legal: [], host: false, spec: true }));
 }
 
 function create(isPublic) {
@@ -230,13 +247,18 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
       let room = rooms.get(String(m.code || '').toUpperCase());
       const token = String(m.token);
       let i = room ? room.seats.findIndex(p => p && p.token === token) : -1;
+      if (m.mode === 'voir') {
+        if (!room) return send(ws, { t: 'error', text: 'Table introuvable.' });
+        R = room; (R.voyeurs ||= new Set()).add(ws);
+        return update(R);
+      }
       if (m.mode === 'code' && !room) return send(ws, { t: 'error', text: 'Table introuvable. Vérifiez le code.' });
       if (m.mode === 'bots' || m.mode === 'create') { room = create(false); room.niveau = [0,1,2].includes(m.niveau) ? m.niveau : 1; }
       if (m.mode === 'quick') room = [...rooms.values()].find(x => x.public && x.phase === 'lobby' && x.seats.includes(null)) || create(true);
       if (i < 0) i = room.seats.indexOf(null);
       if (i < 0) return send(ws, { t: 'error', text: 'Cette table est complète.' });
       R = room; clearTimeout(R.trash);
-      me = R.seats[i] = { ws, token, name: String(m.name || 'Joueur').slice(0, 16), pid: String(m.pid || '').slice(0, 40), av: String(m.av || '').slice(0, 8) };
+      me = R.seats[i] = { ws, token, name: String(m.name || 'Joueur').slice(0, 16), pid: String(m.pid || '').slice(0, 40), av: String(m.av || '').slice(0, 8), titre: String(m.titre || '').slice(0, 30), cadre: /^#[0-9a-f]{3,8}$/i.test(m.cadre) ? m.cadre : '' };
       if (m.mode === 'bots') return start(R);
       if (m.mode === 'quick' && !R.auto) R.auto = setTimeout(() => start(R), 20000);
       if (R.public && !R.seats.includes(null) && R.phase === 'lobby') return start(R);
@@ -267,6 +289,7 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
     update(R);
   });
   ws.on('close', () => {
+    R?.voyeurs?.delete(ws);
     if (!R || !me || me.ws !== ws) return;
     me.ws = null;
     if (R.phase === 'lobby') R.seats[R.seats.indexOf(me)] = null;
