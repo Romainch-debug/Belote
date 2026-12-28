@@ -393,7 +393,7 @@ function habiller() {
   st.setProperty('--cadre', val('cadre', 1)); st.setProperty('--bord', val('bord', 1));
   $('solde').textContent = `${profil.titre} · Niveau ${1 + Math.floor(profil.xp / 200)} · 🪙 ${profil.pieces}`;
 }
-function gagner(n) { if (!profil || spectateur) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
+function gagner(n) { if (!n || !profil || spectateur) return; profil.pieces += n; profil.xp += n; sauver(); habiller(); setTimeout(() => annoncer(`+${n} 🪙`), 1900); }
 function recompense(titre, n) {
   if (!profil) return;
   profil.pieces += n; profil.xp += n; sauver(); habiller();
@@ -752,7 +752,7 @@ function afficher(s) {
     if (p && p.phase !== s.phase) {
       annoncer(s.msg);
       if (s.gain[eq] > s.gain[1 - eq]) suivre('donne');
-      if (s.phase === 'end') gagner(s.gain[eq] > s.gain[1 - eq] ? 25 : 10);
+      if (s.phase === 'end') gagner(s.gain[eq] > s.gain[1 - eq] ? 25 : 0);
     }
   }
   if (s.phase === 'over') {
@@ -762,7 +762,7 @@ function afficher(s) {
     if (p && p.phase !== 'over') {
       if (profil && !spectateur) { if (gagne && s.msg.includes('Capot')) profil.capot = true; profil.jouees++; if (gagne) profil.gagnees++; sauver(); suivre('partie'); if (gagne) suivre('victoire'); }
       if (gagne) { confettis(); [523, 659, 784, 1047].forEach((f, i) => son(f, .25, i * .14)); }
-      if (!spectateur) recompense(gagne ? 'Victoire !' : 'Partie terminée', gagne ? 150 : 50);
+      if (!spectateur && gagne) recompense('Victoire !', 150);
     }
     if (dernierMode === 'bots' || dernierMode === 'quick') bouton('🔁 Rejouer', () => { const m = dernierMode; quitter(); connecter(m); });
     else if (s.host) bouton('🔁 Rejouer', () => envoyer({ t: 'start' }));

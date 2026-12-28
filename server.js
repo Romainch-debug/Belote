@@ -6,6 +6,8 @@ const social = require('./social')((...c) => db(...c));
 const web = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x');
   if (u.pathname === '/commun.js') { r.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }); return r.end(fs.readFileSync(path.join(__dirname, 'commun.js'))); }
+  if (u.pathname === '/manifest.json') { r.writeHead(200, { 'Content-Type': 'application/manifest+json' }); return r.end(JSON.stringify({ name: 'Le Salon des Jeux', short_name: 'Salon', start_url: '/', display: 'standalone', background_color: '#081020', theme_color: '#081020', icons: [{ src: '/icone.svg', sizes: 'any', type: 'image/svg+xml' }] })); }
+  if (u.pathname === '/icone.svg') { r.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return r.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#081020"/><text x="50" y="72" font-size="64" text-anchor="middle" fill="#f4c04e">♠</text></svg>'); }
   if (u.pathname === '/social' && q.method === 'POST') {
     let corps = '';
     q.on('data', d => { corps += d; if (corps.length > 2000) q.destroy(); });
@@ -15,8 +17,8 @@ const web = http.createServer((q, r) => {
     });
     return;
   }
-  if (u.pathname === '/rangs' && ['echecs','dames','poker'].includes(u.searchParams.get('jeu')))
-    return jeux.classement(u.searchParams.get('jeu')).then(t => r.end(JSON.stringify([...t.values()].sort((a, b) => b.points - a.points).slice(0, 200)))).catch(() => r.end('[]'));
+  if (u.pathname === '/rangs' && ['echecs','dames','poker','puissance4','othello'].includes(u.searchParams.get('jeu')))
+    return jeux.classement(u.searchParams.get('jeu') + (u.searchParams.has('semaine') ? ':' + Math.floor((Date.now() / 864e5 + 3) / 7) : '')).then(t => r.end(JSON.stringify([...t.values()].sort((a, b) => b.points - a.points).slice(0, 200)))).catch(() => r.end('[]'));
   if (q.url === '/profil' && q.method === 'POST') {
     let corps = '';
     q.on('data', d => { corps += d; if (corps.length > 8000) q.destroy(); });

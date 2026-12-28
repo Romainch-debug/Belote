@@ -96,7 +96,25 @@ function poker(S, a) {
   e.table.push(...e.d.splice(0, e.table.length ? 1 : 3)); e.mises = [0, 0]; e.agi = 0; S.tour = e.num % 2 ? 0 : 1;
 }
 
+const DIR8 = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+function retournes(b, i, camp) {
+  if (b[i]) return [];
+  return DIR8.flatMap(([dr, dc]) => {
+    const l = []; let r = (i / 8 | 0) + dr, c = i % 8 + dc;
+    while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === 2 - camp) { l.push(r * 8 + c); r += dr; c += dc; }
+    return r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === camp + 1 ? l : [];
+  });
+}
+const coupsOthello = (b, camp) => b.map((_, to) => ({ to, pris: retournes(b, to, camp) })).filter(c => c.pris.length);
+const coupsP4 = b => [0,1,2,3,4,5,6].map(c => [5,4,3,2,1,0].map(r => r * 7 + c).find(i => !b[i])).filter(i => i !== undefined).map(to => ({ to, pris: [] }));
+const aligne = (b, i, v) => [[0,1],[1,0],[1,1],[1,-1]].some(([dr, dc]) => {
+  let n = 1;
+  for (const s of [1, -1]) for (let r = (i / 7 | 0) + dr * s, c = i % 7 + dc * s; r >= 0 && r < 6 && c >= 0 && c < 7 && b[r * 7 + c] === v; r += dr * s, c += dc * s) n++;
+  return n >= 4;
+});
 function coups(S) {
+  if (S.jeu === 'puissance4') return coupsP4(S.etat);
+  if (S.jeu === 'othello') return coupsOthello(S.etat, S.tour);
   if (S.jeu === 'echecs') return S.etat.moves({ verbose: true }).filter(m => !m.promotion || m.promotion === 'q');
   return coupsDames(S.etat, S.tour);
 }
@@ -107,6 +125,14 @@ function jouer(S, x) {
   if (S.jeu === 'echecs') {
     S.etat.move(c); S.dernier = [caseDe(c.from), caseDe(c.to)]; S.tour = 1 - S.tour;
     if (S.etat.isGameOver()) fin(S, S.etat.isCheckmate() ? 1 - S.tour : -1);
+  } else if (S.jeu === 'puissance4' || S.jeu === 'othello') {
+    const b = S.etat, v = S.tour + 1; b[c.to] = v; c.pris.forEach(i => b[i] = v); S.dernier = [c.to, c.to];
+    if (S.jeu === 'puissance4') {
+      if (aligne(b, c.to, v)) fin(S, S.tour); else if (b.every(Boolean)) fin(S, -1); else S.tour = 1 - S.tour;
+    } else if (coupsOthello(b, 1 - S.tour).length) S.tour = 1 - S.tour;
+    else if (!coupsOthello(b, S.tour).length) {
+      const d = b.filter(x => x === 1).length - b.filter(x => x === 2).length; fin(S, d > 0 ? 0 : d < 0 ? 1 : -1);
+    }
   } else {
     const b = S.etat; let v = b[c.from]; b[c.from] = 0; c.pris.forEach(p => b[p] = 0);
     if (v < 3 && (c.to / 10 | 0) === (v === 1 ? 0 : 9)) v += 2;
@@ -131,7 +157,7 @@ function confiance(main, table) {
 function auto(S) {
   if (S.jeu === 'poker') {
     const i = S.tour, doit = S.etat.mises[1 - i] - S.etat.mises[i];
-    if (S.joueurs[i].ws) return jouer(S, doit ? 'f' : 'c');
+    if (S.joueurs[i].pid) return jouer(S, doit ? 'f' : 'c');
     const atout = confiance(S.etat.mains[i], S.etat.table), h = Math.random();
     if (atout > .75 && h < .6) return jouer(S, 'r');
     if (doit > 60 && atout < .35 && h < .7) return jouer(S, 'f');
@@ -139,6 +165,8 @@ function auto(S) {
   }
   const l = coups(S), val = { p: 1, n: 3, b: 3, r: 5, q: 9 };
   const note = c => {
+    if (S.jeu === 'puissance4') return (aligne(S.etat, c.to, S.tour + 1) ? 100 : aligne(S.etat, c.to, 2 - S.tour) ? 50 : 3 - Math.abs(c.to % 7 - 3)) + Math.random();
+    if (S.jeu === 'othello') return c.pris.length * .2 + ([0,7,56,63].includes(c.to) ? 20 : [1,8,9,6,14,15,48,49,57,54,55,62].includes(c.to) ? -5 : 0);
     if (S.jeu === 'echecs') {
       S.etat.move(c);
       const n = S.etat.isCheckmate() ? 1000 : (val[c.captured] || 0) - Math.max(0, ...S.etat.moves({ verbose: true }).map(m => val[m.captured] || 0));
@@ -152,6 +180,7 @@ function auto(S) {
   const notes = l.map(c => note(c) + Math.random() * .4);
   return jouer(S, notes.indexOf(Math.max(...notes)));
 }
+const semaine = () => Math.floor((Date.now() / 864e5 + 3) / 7);
 async function classement(jeu) {
   if (!rangs[jeu]) { const v = await db('GET', 'rang:' + jeu); rangs[jeu] = new Map(v ? JSON.parse(v) : []); }
   return rangs[jeu];
@@ -159,7 +188,8 @@ async function classement(jeu) {
 async function fin(S, gagnant) {
   clearTimeout(S.minuteur); S.fini = true; S.gagnant = gagnant; S.tour = -1; maj(S);
   try {
-    const t = await classement(S.jeu);
+    for (const cle of [S.jeu, S.jeu + ':' + semaine()]) {
+    const t = await classement(cle);
     S.joueurs.forEach((p, i) => {
       if (!p.pid) return;
       const j = t.get(p.pid) || { points: 0, v: 0, n: 0 };
@@ -167,13 +197,15 @@ async function fin(S, gagnant) {
       if (gagnant === i) { j.v++; j.points += 25; } else if (gagnant < 0) j.points += 5; else j.points = Math.max(0, j.points - 5);
       t.set(p.pid, j);
     });
-    await db('SET', 'rang:' + S.jeu, JSON.stringify([...t]));
+    await db('SET', 'rang:' + cle, JSON.stringify([...t]));
+    }
   } catch (e) { console.error(e.message); }
 }
 function vue(S, i) {
   const o = { t: 'etat', code: S.code, moi: i, tour: S.tour, msg: S.msg, fini: S.fini, gagnant: S.gagnant, dernier: S.dernier, attente: !S.etat, reste: S.fin - Date.now(), joueurs: S.joueurs.map(p => ({ nom: p.nom, av: p.av })) };
   const e = S.etat; if (!e) return o;
   if (S.jeu === 'poker') return { ...o, main: e.mains[i], autre: e.montre ? e.mains[1 - i] : null, table: e.table, pot: e.pot, jetons: e.jetons, doit: e.mises[1 - i] - e.mises[i], num: e.num };
+  if (S.jeu === 'puissance4' || S.jeu === 'othello') return { ...o, cases: e.map(v => v ? (v === 1 ? 'w●' : 'b●') : ''), coups: S.tour === i ? coups(S).map(c => [c.to, c.to]) : [] };
   const cases = S.jeu === 'echecs'
     ? e.board().flat().map(p => p ? p.color + { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' }[p.type] : '')
     : e.map(v => v ? (v % 2 ? 'w' : 'b') + (v > 2 ? '♛' : '●') : '');
@@ -183,7 +215,7 @@ function maj(S) {
   if (S.etat && !S.fini) {
     clearTimeout(S.tic);
     if (S.tour >= 0) {
-      const humain = S.joueurs[S.tour].ws, delai = humain ? 45000 : 1200 + Math.random() * 2800 + (Math.random() < .12 ? 4000 : 0);
+      const humain = S.joueurs[S.tour].pid, delai = humain ? 45000 : 1200 + Math.random() * 2800 + (Math.random() < .12 ? 4000 : 0);
       S.fin = Date.now() + 45000;
       S.tic = setTimeout(() => { if (!S.fini) { auto(S); maj(S); } }, delai);
     }
@@ -197,13 +229,27 @@ function lancer(S) {
     S.joueurs.push({ nom: hasard(libres), av: hasard(['🦊','🦁','🐺','🦉','🐯','🐻','🐼','🐸','🤠']) });
   }
   S.tour = 0; S.fin = Date.now() + 45000;
-  if (S.jeu === 'echecs') S.etat = new Chess();
+  if (S.jeu === 'puissance4') S.etat = Array(42).fill(0);
+  else if (S.jeu === 'othello') { S.etat = Array(64).fill(0); S.etat[27] = S.etat[36] = 2; S.etat[28] = S.etat[35] = 1; }
+  else if (S.jeu === 'echecs') S.etat = new Chess();
   else if (S.jeu === 'dames') S.etat = [...Array(100).keys()].map(i => ((i / 10 | 0) + i) % 2 ? (i < 40 ? 2 : i >= 60 ? 1 : 0) : 0);
   else { S.etat = { jetons: [1000, 1000], num: 0 }; donner(S); }
   maj(S);
 }
+function brancher(ws, S, p) {
+  ws.on('close', () => {
+    if (p.ws !== ws) return;
+    p.ws = null;
+    const vider = () => { if (!S.joueurs.some(x => x.ws)) { [S.attente, S.minuteur, S.tic].forEach(clearTimeout); salles.delete(S.code); } };
+    if (!S.etat || S.fini) return vider();
+    p.absent = setTimeout(() => { if (!S.fini) fin(S, 1 - S.joueurs.indexOf(p)); vider(); }, p.parti ? 0 : 60000);
+  });
+}
 function message(ws, m) {
-  if (m.t === 'g_join' && !ws.salle && ['echecs','dames','poker'].includes(m.jeu)) {
+  if (m.t === 'g_join' && !ws.salle && ['echecs','dames','poker','puissance4','othello'].includes(m.jeu)) {
+    const ancienne = m.code && salles.get(String(m.code).toUpperCase());
+    const retour = ancienne && ancienne.jeu === m.jeu && ancienne.joueurs.find(x => !x.ws && x.pid && x.pid === m.pid);
+    if (retour) { retour.ws = ws; clearTimeout(retour.absent); ws.salle = ancienne; brancher(ws, ancienne, retour); return env(ws, vue(ancienne, ancienne.joueurs.indexOf(retour))); }
     const p = { ws, pid: String(m.pid || '').slice(0, 40), nom: String(m.nom || 'Joueur').slice(0, 16), av: String(m.av || '🦊').slice(0, 8), region: String(m.region || '').slice(0, 30) };
     let S = m.code ? salles.get(String(m.code).toUpperCase()) : m.mode === 'ligne' ? [...salles.values()].find(x => x.public && x.jeu === m.jeu && !x.etat && x.joueurs.length === 1) : null;
     if (m.code && (!S || S.joueurs.length > 1)) return env(ws, { t: 'erreur', msg: 'Table introuvable ou complète' });
@@ -213,15 +259,18 @@ function message(ws, m) {
       if (S.public) { S.fin = Date.now() + ATTENTE; S.attente = setTimeout(() => lancer(S), ATTENTE); }
     }
     ws.salle = S; S.joueurs.push(p);
-    ws.on('close', () => {
-      p.ws = null;
-      if (S.etat && !S.fini) fin(S, 1 - S.joueurs.indexOf(p));
-      if (!S.joueurs.some(x => x.ws)) { [S.attente, S.minuteur, S.tic].forEach(clearTimeout); salles.delete(S.code); }
-    });
+    brancher(ws, S, p);
     return S.joueurs.length === 2 ? lancer(S) : maj(S);
   }
   const S = ws.salle; if (!S) return;
   const i = S.joueurs.findIndex(p => p.ws === ws);
+  if (m.t === 'g_quit') { if (S.joueurs[i]) S.joueurs[i].parti = true; return; }
+  if (m.t === 'g_dire' && i >= 0 && [0,1,2,3].includes(m.i)) {
+    S.joueurs.forEach(p => env(p.ws, { t: 'dire', de: S.joueurs[i].nom, i: m.i }));
+    const bot = S.joueurs.find(p => !p.pid);
+    if (bot && Math.random() < .5) setTimeout(() => env(ws, { t: 'dire', de: bot.nom, i: hasard([0,1,3]) }), 2000 + Math.random() * 3000);
+    return;
+  }
   if (m.t === 'g_coup' && i === S.tour && !S.fini && S.etat && (S.jeu !== 'poker' || 'fcra'.includes(m.x))) { jouer(S, m.x); maj(S); }
 }
 module.exports = base => { db = base; return { message, classement }; };

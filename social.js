@@ -13,7 +13,7 @@ module.exports = db => {
     if (d.action === 'accepter' && dem[moi]?.includes(c)) { ajoute(amis, moi, c); ajoute(amis, c, moi); ote(dem, moi, c); }
     if (d.action === 'refuser') ote(dem, moi, c);
     if (d.action === 'retirer') { ote(amis, moi, c); ote(amis, c, moi); }
-    if (d.action === 'inviter' && amis[moi]?.includes(c) && ['belote','poker','dames','echecs'].includes(d.jeu))
+    if (d.action === 'inviter' && amis[moi]?.includes(c) && ['belote','poker','dames','echecs','puissance4','othello'].includes(d.jeu))
       invits.set(c, { de: noms[moi].nom, jeu: d.jeu, code: String(d.code).replace(/\W/g, '').slice(0, 8), t: Date.now() });
     if (d.action === 'vu') invits.delete(moi);
     if (JSON.stringify(base) !== avant) await db('SET', 'social', JSON.stringify(base));

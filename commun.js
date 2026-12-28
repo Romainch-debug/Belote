@@ -27,3 +27,4 @@
   }
   veille(); setInterval(veille, 4000);
 })();
+document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="/manifest.json">');
