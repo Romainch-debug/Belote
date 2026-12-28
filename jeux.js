@@ -1,7 +1,9 @@
 const { Chess } = require('chess.js');
 const crypto = require('crypto');
 const salles = new Map(), rangs = {};
-const NOMS = ['Julien','Sophie','Nico31','Camille','Marco','Manon','Thomas','Léa','Didier','Sarah'];
+const NOMS = ['Julien','Sophie','Nico31','Camille','Marco','Manon','Thomas','Léa','Didier','Sarah','Maxime','Inès','Lucas_31','Chloé','Antoine',
+  'Jojo65','Émilie','Romain','Clem','Hugo','Nathalie','Kevin D.','Mélanie','Théo','PatLeChat','Aurélie','Yanis','Fanny','Seb82','Laura'];
+const ATTENTE = 10000; // délai de recherche avant de compléter la table
 const env = (ws, o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
 const hasard = l => l[crypto.randomInt(l.length)];
 let db;
@@ -113,18 +115,36 @@ function jouer(S, x) {
     if (!coupsDames(b, S.tour).length) fin(S, 1 - S.tour); else if (S.calme >= 50) fin(S, -1);
   }
 }
+// Force estimée de la main, de 0 à 1, sans regarder les cartes adverses
+function confiance(main, table) {
+  const [a, b] = main.map(c => c % 13);
+  if (!table.length) return a === b ? .6 + a / 30 : (a + b) / 30 + (Math.abs(a - b) < 3 ? .08 : 0);
+  const cartes = [...main, ...table];
+  let best = 0;
+  const choisir = (debut, m) => {
+    if (m.length === 5) { best = Math.max(best, force5(m)); return; }
+    for (let k = debut; k < cartes.length; k++) choisir(k + 1, [...m, cartes[k]]);
+  };
+  choisir(0, []);
+  return [.2, .55, .75, .85, .9, .93, .97, 1, 1][Math.floor(best / 15 ** 5)];
+}
 function auto(S) {
   if (S.jeu === 'poker') {
     const i = S.tour, doit = S.etat.mises[1 - i] - S.etat.mises[i];
     if (S.joueurs[i].ws) return jouer(S, doit ? 'f' : 'c');
-    return jouer(S, Math.random() < .2 ? 'r' : doit > 100 && Math.random() < .5 ? 'f' : 'c');
+    const atout = confiance(S.etat.mains[i], S.etat.table), h = Math.random();
+    if (atout > .75 && h < .6) return jouer(S, 'r');
+    if (doit > 60 && atout < .35 && h < .7) return jouer(S, 'f');
+    return jouer(S, h < .07 ? 'r' : 'c');
   }
   const l = coups(S), val = { p: 1, n: 3, b: 3, r: 5, q: 9 };
   const note = c => {
     if (S.jeu === 'echecs') {
       S.etat.move(c);
       const n = S.etat.isCheckmate() ? 1000 : (val[c.captured] || 0) - Math.max(0, ...S.etat.moves({ verbose: true }).map(m => val[m.captured] || 0));
-      S.etat.undo(); return n;
+      S.etat.undo();
+      const centre = 'cdef'.includes(c.to[0]) && '3456'.includes(c.to[1]) ? .3 : 0;
+      return n + centre + ('nb'.includes(c.piece) && '18'.includes(c.from[1]) ? .25 : 0) + (c.san.startsWith('O-O') ? .6 : 0) - (c.piece === 'k' && !c.san.startsWith('O-O') ? .3 : 0);
     }
     const b = [...S.etat], v = b[c.from]; b[c.from] = 0; c.pris.forEach(x => b[x] = 0); b[c.to] = v;
     return c.pris.length - Math.max(0, ...coupsDames(b, 1 - S.tour).map(x => x.pris.length));
@@ -163,7 +183,7 @@ function maj(S) {
   if (S.etat && !S.fini) {
     clearTimeout(S.tic);
     if (S.tour >= 0) {
-      const humain = S.joueurs[S.tour].ws, delai = humain ? 45000 : 900 + Math.random() * 2000;
+      const humain = S.joueurs[S.tour].ws, delai = humain ? 45000 : 1200 + Math.random() * 2800 + (Math.random() < .12 ? 4000 : 0);
       S.fin = Date.now() + 45000;
       S.tic = setTimeout(() => { if (!S.fini) { auto(S); maj(S); } }, delai);
     }
@@ -172,7 +192,10 @@ function maj(S) {
 }
 function lancer(S) {
   clearTimeout(S.attente);
-  if (S.joueurs.length < 2) S.joueurs.push({ nom: hasard(NOMS), av: hasard(['🦊','🦁','🐺','🦉','🐯']) });
+  if (S.joueurs.length < 2) {
+    const libres = NOMS.filter(n => n.toLowerCase() !== S.joueurs[0].nom.toLowerCase());
+    S.joueurs.push({ nom: hasard(libres), av: hasard(['🦊','🦁','🐺','🦉','🐯','🐻','🐼','🐸','🤠']) });
+  }
   S.tour = 0; S.fin = Date.now() + 45000;
   if (S.jeu === 'echecs') S.etat = new Chess();
   else if (S.jeu === 'dames') S.etat = [...Array(100).keys()].map(i => ((i / 10 | 0) + i) % 2 ? (i < 40 ? 2 : i >= 60 ? 1 : 0) : 0);
@@ -187,7 +210,7 @@ function message(ws, m) {
     if (!S) {
       S = { code: crypto.randomBytes(3).toString('hex').toUpperCase(), jeu: m.jeu, joueurs: [], public: m.mode === 'ligne', msg: '' };
       salles.set(S.code, S);
-      if (S.public) S.attente = setTimeout(() => lancer(S), 12000);
+      if (S.public) { S.fin = Date.now() + ATTENTE; S.attente = setTimeout(() => lancer(S), ATTENTE); }
     }
     ws.salle = S; S.joueurs.push(p);
     ws.on('close', () => {

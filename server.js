@@ -315,7 +315,7 @@ new WebSocketServer({ server: web, maxPayload: 1024 }).on('connection', ws => {
       R = room; clearTimeout(R.trash);
       me = R.seats[i] = { ws, token, name: String(m.name || 'Joueur').slice(0, 16), pid: String(m.pid || '').slice(0, 40), av: String(m.av || '').slice(0, 8), titre: String(m.titre || '').slice(0, 30), cadre: /^#[0-9a-f]{3,8}$/i.test(m.cadre) ? m.cadre : '' };
       if (m.mode === 'bots') return start(R);
-      if (m.mode === 'quick' && !R.auto) R.auto = setTimeout(() => start(R), 15000);
+      if (m.mode === 'quick' && !R.auto) R.auto = setTimeout(() => start(R), 10000);
       if (R.public && !R.seats.includes(null) && R.phase === 'lobby') return start(R);
       return update(R);
     }

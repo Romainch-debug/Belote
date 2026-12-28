@@ -23,7 +23,7 @@ const rang = n => RANGS.filter(r => n >= r[2]).pop();
 let p; try { p = JSON.parse(localStorage.profil); } catch {} if (!p) location.href = '/';
 p.jeux ||= {}; const st = p.jeux[jeu] ||= { j: 0, g: 0, themes: ['Classique'], theme: 'Classique' };
 const sauver = () => localStorage.profil = JSON.stringify(p);
-let ws, choix = null, etat, compte = false, amis = [];
+let modeCourant, chrono, ws, choix = null, etat, compte = false, amis = [];
 const el = (parent, type, texte = '', clic) => { const e = document.createElement(type); e.textContent = texte; if (clic) e.onclick = clic; parent.append(e); return e; };
 function habiller() { const t = THEMES.find(x => x[0] === st.theme); document.body.style.cssText = `--f:${INFOS[jeu][1]};--c1:${t[2]};--c2:${t[3]}`; }
 $('titre').textContent = INFOS[jeu][0]; habiller();
@@ -86,21 +86,28 @@ function terminer(gagne) {
   p.pieces += gain; p.xp += gain; sauver(); return gain;
 }
 function entrer(mode, code = '') {
-  $('menu').replaceChildren(); page(); compte = false;
+  $('menu').replaceChildren(); page(true); compte = false; modeCourant = mode; $('jeu').replaceChildren(); el($('jeu'), 'div', 'Connexion au serveur…').className = 'boite';
   ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
   ws.onopen = () => ws.send(JSON.stringify({ t: 'g_join', jeu, mode, code, pid: p.pid, nom: p.nom, av: p.avatar, region: p.region }));
   ws.onmessage = e => { const s = JSON.parse(e.data); if (s.t === 'erreur') { alert(s.msg); return quitter(); } etat = s; choix = null; dessiner(); };
   ws.onclose = () => el($('jeu'), 'div', 'Connexion perdue').className = 'boite';
 }
-function quitter() { ws.onclose = null; ws.close(); $('jeu').replaceChildren(); menu(); }
+function quitter() { clearInterval(chrono); ws.onmessage = ws.onclose = null; ws.close(); $('jeu').replaceChildren(); menu(); }
 const jouer = x => ws.send(JSON.stringify({ t: 'g_coup', x }));
 const carte = (parent, c) => { const e = el(parent, 'span', c == null ? '' : '23456789XVDRA'[c % 13].replace('X', '10') + '♠♥♦♣'[c / 13 | 0]); e.className = c == null ? 'c dos' : 'c' + ((c / 13 | 0) % 3 ? ' r' : ''); };
 function dessiner() {
-  const s = etat, z = $('jeu'); z.replaceChildren();
+  const s = etat, z = $('jeu'); z.replaceChildren(); clearInterval(chrono);
   const nom = i => s.joueurs[i] ? `${s.joueurs[i].av} ${s.joueurs[i].nom}` : '…';
   if (s.attente) {
-    el(z, 'div', `🔎 En attente d’un adversaire · code ${s.code}`).className = 'boite';
-    el(z, 'button', '👥 Inviter un ami', () => choisirAmi(jeu, s.code));
+    if (modeCourant === 'ligne') {
+      const info = el(z, 'div'); info.className = 'boite';
+      const fin = Date.now() + Math.max(0, s.reste || 0);
+      const afficher = () => info.textContent = `🔎 Recherche de joueurs en ligne… ${Math.max(0, Math.ceil((fin - Date.now()) / 1000))} s`;
+      afficher(); chrono = setInterval(afficher, 250);
+    } else {
+      el(z, 'div', `👥 En attente de votre ami · code ${s.code}`).className = 'boite';
+      el(z, 'button', '👥 Inviter un ami', () => choisirAmi(jeu, s.code));
+    }
     return el(z, 'button', 'Annuler', quitter);
   }
   const haut = el(z, 'div', `${nom(1 - s.moi)}${s.tour === 1 - s.moi ? ' ⏳' : ''}`); haut.className = 'boite';
