@@ -37,6 +37,8 @@ document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="/manif
     dames: ['☕', 'Le café du coin · à vous de prendre', ['🍂','☕','🍂','🥐']],
     puissance4: ['🕹️', 'Arcade 1985 · insérez un jeton', ['🔴','🟡','⭐','👾']],
     othello: ['🎋', 'Le jardin zen · tout peut se retourner', ['🍃','🌸','🍃','🎋']],
+    gomoku: ['🏮', 'La nuit des lanternes · cinq pierres alignées', ['🏮','🌸','🎋','✨']],
+    bataille: ['🚢', 'Poste de commandement · à vos canons', ['🫧','⚓','🫧','🐟']],
     belote: ['🥖', 'Le bistrot · belote et rebelote', ['♠','♥','♦','♣','🥖']]
   };
   const lancer = () => {
@@ -77,6 +79,32 @@ body[class*="d-"]:not(.d-belote) .boite{border-color:var(--a);background:#000a}
 .d-puissance4 #plateau span.b{background:radial-gradient(circle at 35% 30%,#ff8a8a,#c40f1f)}
 #plateau span[data-dame]::after{content:'♛';font-size:calc(min(96vw,74dvh)/var(--n)*.5);color:#d99a00;text-shadow:0 1px 2px #000}
 #plateau div.cible::before{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:#3df0a0;box-shadow:0 0 10px #3df0a0}#plateau div{position:relative}`;
+    css.textContent += `
+.d-gomoku{--a:#ff5a4d;background:radial-gradient(circle at 80% 8%,#fff7d6 0 30px,#fff7d622 32px 90px,transparent 95px),linear-gradient(#1a0b2e,#5c1222)}
+.d-gomoku.classique #plateau{--c1:#e3b56b;--c2:#dcab5f}.d-gomoku #plateau{border:10px ridge #7a1d1d}.d-gomoku #plateau div{box-shadow:inset 0 0 0 1px #5a3a1088}
+.d-bataille{--a:#38f5c9;background:repeating-radial-gradient(circle at 50% 55%,#38f5c922 0 2px,transparent 2px 70px),linear-gradient(#03243a,#010b16)}
+.d-bataille.classique #plateau{--c1:#0b5678;--c2:#0a4c6c}.d-bataille #plateau{border:8px solid #1d3b47;box-shadow:0 0 30px #38f5c977}.d-bataille #plateau div{box-shadow:inset 0 0 0 1px #38f5c955}
+:is(.d-gomoku,.d-bataille) #plateau span{width:80%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.d-gomoku #plateau span{font-size:0;box-shadow:0 2px 3px #0009}.d-gomoku #plateau span.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d0c0)}.d-gomoku #plateau span.b{background:radial-gradient(circle at 35% 30%,#666,#000)}
+.d-bataille #plateau span.b{background:radial-gradient(#ffd23f,#e3341c 60%,transparent 72%);color:#fff}
+#flotte{display:grid;grid-template-columns:repeat(8,22px);justify-content:center;gap:1px}#flotte i{height:22px;background:#0b5678;font:normal .8rem/22px system-ui}
+/* menus */
+.banniere{padding:6px;font-size:.85rem}.banniere b{font-size:2.4rem}
+#menu .icones{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:520px;margin:10px auto}
+#menu .icones button{min-height:0;height:56px;margin:0;padding:2px;font-size:.7rem;border:1px solid var(--a)}#menu .icones b{font-size:1.3rem}
+#menu .tuiles{max-width:520px;margin:10px auto;gap:12px}#menu .tuiles button{min-height:0;margin:0;color:#fff;font-size:1.15rem;border:3px solid var(--a)}
+@media(orientation:landscape){#menu .icones{grid-template-columns:repeat(7,1fr);max-width:720px}.banniere b{display:inline;font-size:1.4rem;margin-right:8px}}
+.d-poker #menu .tuiles button{width:min(42vw,30vh,190px);aspect-ratio:1;justify-self:center;border-radius:50%;border:10px dashed #fff;background:radial-gradient(#d11f4f,#7a0b2a)}
+.d-echecs #menu .tuiles button{height:27vh;border-radius:6px;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);background:linear-gradient(#8d1b1b,#4a0d0d);padding-bottom:26px}
+.d-echecs #menu .icones button{border-radius:4px;background:linear-gradient(#5a5866,#33323d)}
+.d-dames #menu .tuiles{grid-template-columns:1fr}.d-dames #menu .tuiles button{height:11vh;min-height:54px;border-radius:8px;background:repeating-linear-gradient(90deg,#8a5226 0 14px,#7a4620 14px 28px);text-shadow:0 2px 3px #000}
+.d-dames #menu .icones button,.d-othello #menu .icones button{border-radius:50%;width:60px;height:60px;justify-self:center;font-size:.6rem}
+.d-puissance4 #menu .tuiles button{height:22vh;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ff7a7a,#b50d1d);box-shadow:0 10px 0 #5c050d}
+.d-puissance4 #menu .tuiles button+button{background:radial-gradient(circle at 40% 30%,#fff08a,#d99a00);box-shadow:0 10px 0 #6b4a00;color:#221600}
+.d-othello #menu .tuiles button{height:20vh;border-radius:60% 40% 55% 45%;background:radial-gradient(circle at 35% 30%,#555,#050505)}
+.d-othello #menu .tuiles button+button{background:radial-gradient(circle at 35% 30%,#fff,#c9c2b2);color:#122}
+.d-gomoku #menu .tuiles button{height:26vh;border-radius:45%/30%;background:repeating-linear-gradient(0deg,#d32f2f 0 16px,#b71c1c 16px 19px);box-shadow:0 0 30px #ff7a3d;border-color:#f4c04e}
+.d-bataille #menu .tuiles{grid-template-columns:1fr}.d-bataille #menu .tuiles button{height:12vh;min-height:58px;border-radius:4px 24px;background:#06384fdd;box-shadow:inset 0 0 20px #38f5c977;text-transform:uppercase}`;
     document.head.append(css);
     for (let i = 0; i < 16; i++) {
       const f = document.createElement('span');
@@ -92,3 +120,24 @@ body[class*="d-"]:not(.d-belote) .boite{border-color:var(--a);background:#000a}
   };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', lancer) : lancer();
 })();
+
+/* ===== Barre d'onglets en bas à droite ===== */
+window.barreOnglets = liste => {
+  document.body.classList.add('onglets');
+  const css = document.createElement('style'), barre = document.createElement('nav');
+  css.textContent = `#barre{position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:15;display:flex;padding:4px;gap:2px;border-radius:18px;background:#06101ff5;border:2px solid var(--a,#f4c04e);box-shadow:0 6px 20px #000a;max-width:calc(100vw - 12px)}
+#barre button{width:66px;height:52px;margin:0;padding:2px;border:0;border-radius:13px;background:none;box-shadow:none;color:#cfd8ee;font:600 .68rem system-ui}
+#barre b{display:block;font-size:1.3rem}#barre button.actif{background:var(--a,#f4c04e);color:#0b1020}
+body.onglets #page,body.onglets .voile:not(#entree){padding-bottom:80px}body.onglets{padding-bottom:74px}
+#menu~#page>button:first-child{display:none}
+body:has(#menu:empty) #barre,body:has(#accueil[hidden]) #barre,body.jeu #barre{display:none}
+body.jeu,body:has(#menu:empty){padding-bottom:8px}`;
+  barre.id = 'barre';
+  const choisir = n => [...barre.children].forEach((b, i) => b.classList.toggle('actif', i === n));
+  liste.forEach(([icone, nom, action], n) => {
+    const b = document.createElement('button'), i = document.createElement('b');
+    i.textContent = icone; b.append(i, nom); b.onclick = () => { choisir(n); action(); }; barre.append(b);
+  });
+  document.head.append(css); document.body.append(barre); choisir(0);
+  return choisir;
+};

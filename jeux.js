@@ -107,12 +107,24 @@ function retournes(b, i, camp) {
 }
 const coupsOthello = (b, camp) => b.map((_, to) => ({ to, pris: retournes(b, to, camp) })).filter(c => c.pris.length);
 const coupsP4 = b => [0,1,2,3,4,5,6].map(c => [5,4,3,2,1,0].map(r => r * 7 + c).find(i => !b[i])).filter(i => i !== undefined).map(to => ({ to, pris: [] }));
-const aligne = (b, i, v) => [[0,1],[1,0],[1,1],[1,-1]].some(([dr, dc]) => {
+const aligne = (b, i, v, L = 7, H = 6, K = 4) => [[0,1],[1,0],[1,1],[1,-1]].some(([dr, dc]) => {
   let n = 1;
-  for (const s of [1, -1]) for (let r = (i / 7 | 0) + dr * s, c = i % 7 + dc * s; r >= 0 && r < 6 && c >= 0 && c < 7 && b[r * 7 + c] === v; r += dr * s, c += dc * s) n++;
-  return n >= 4;
+  for (const s of [1, -1]) for (let r = (i / L | 0) + dr * s, c = i % L + dc * s; r >= 0 && r < H && c >= 0 && c < L && b[r * L + c] === v; r += dr * s, c += dc * s) n++;
+  return n >= K;
 });
+function flotte() {
+  const pris = [];
+  for (const t of [4, 3, 3, 2, 2]) for (;;) {
+    const h = Math.random() < .5, r = Math.random() * (h ? 8 : 9 - t) | 0, c = Math.random() * (h ? 9 - t : 8) | 0;
+    const b = Array.from({ length: t }, (_, k) => (r + (h ? 0 : k)) * 8 + c + (h ? k : 0));
+    if (!b.some(x => pris.includes(x))) { pris.push(...b); break; }
+  }
+  return pris;
+}
+const vides = b => [...b.keys()].filter(i => !b[i]).map(to => ({ to, pris: [] }));
 function coups(S) {
+  if (S.jeu === 'gomoku') return vides(S.etat);
+  if (S.jeu === 'bataille') return vides(S.etat.tirs[S.tour]);
   if (S.jeu === 'puissance4') return coupsP4(S.etat);
   if (S.jeu === 'othello') return coupsOthello(S.etat, S.tour);
   if (S.jeu === 'echecs') return S.etat.moves({ verbose: true }).filter(m => !m.promotion || m.promotion === 'q');
@@ -125,6 +137,13 @@ function jouer(S, x) {
   if (S.jeu === 'echecs') {
     S.etat.move(c); S.dernier = [caseDe(c.from), caseDe(c.to)]; S.tour = 1 - S.tour;
     if (S.etat.isGameOver()) fin(S, S.etat.isCheckmate() ? 1 - S.tour : -1);
+  } else if (S.jeu === 'gomoku') {
+    const b = S.etat, v = S.tour + 1; b[c.to] = v; S.dernier = [c.to, c.to];
+    if (aligne(b, c.to, v, 11, 11, 5)) fin(S, S.tour); else if (b.every(Boolean)) fin(S, -1); else S.tour = 1 - S.tour;
+  } else if (S.jeu === 'bataille') {
+    const { flottes, tirs } = S.etat, t = tirs[S.tour], touche = flottes[1 - S.tour].includes(c.to);
+    t[c.to] = touche ? 2 : 1; S.msg = touche ? '💥 Touché !' : '💦 À l’eau';
+    if (flottes[1 - S.tour].every(x => t[x] === 2)) fin(S, S.tour); else if (!touche) S.tour = 1 - S.tour;
   } else if (S.jeu === 'puissance4' || S.jeu === 'othello') {
     const b = S.etat, v = S.tour + 1; b[c.to] = v; c.pris.forEach(i => b[i] = v); S.dernier = [c.to, c.to];
     if (S.jeu === 'puissance4') {
@@ -165,6 +184,14 @@ function auto(S) {
   }
   const l = coups(S), val = { p: 1, n: 3, b: 3, r: 5, q: 9 };
   const note = c => {
+    if (S.jeu === 'gomoku') {
+      const serie = v => [5,4,3,2].find(k => aligne(S.etat, c.to, v, 11, 11, k)) || 1;
+      return Math.max(serie(S.tour + 1) ** 4 * 1.2, serie(2 - S.tour) ** 4) - (Math.abs(c.to % 11 - 5) + Math.abs((c.to / 11 | 0) - 5)) * .1 + Math.random();
+    }
+    if (S.jeu === 'bataille') {
+      const t = S.etat.tirs[S.tour], i = c.to, voisins = [i - 8, i + 8, i % 8 ? i - 1 : -1, i % 8 < 7 ? i + 1 : -1];
+      return voisins.filter(x => t[x] === 2).length * 10 + ((i + (i / 8 | 0)) % 2) + Math.random();
+    }
     if (S.jeu === 'puissance4') return (aligne(S.etat, c.to, S.tour + 1) ? 100 : aligne(S.etat, c.to, 2 - S.tour) ? 50 : 3 - Math.abs(c.to % 7 - 3)) + Math.random();
     if (S.jeu === 'othello') return c.pris.length * .2 + ([0,7,56,63].includes(c.to) ? 20 : [1,8,9,6,14,15,48,49,57,54,55,62].includes(c.to) ? -5 : 0);
     if (S.jeu === 'echecs') {
@@ -205,6 +232,9 @@ function vue(S, i) {
   const o = { t: 'etat', code: S.code, moi: i, tour: S.tour, msg: S.msg, fini: S.fini, gagnant: S.gagnant, dernier: S.dernier, attente: !S.etat, reste: S.fin - Date.now(), joueurs: S.joueurs.map(p => ({ nom: p.nom, av: p.av })) };
   const e = S.etat; if (!e) return o;
   if (S.jeu === 'poker') return { ...o, main: e.mains[i], autre: e.montre ? e.mains[1 - i] : null, table: e.table, pot: e.pot, jetons: e.jetons, doit: e.mises[1 - i] - e.mises[i], num: e.num };
+  if (S.jeu === 'gomoku') return { ...o, cases: e.map(v => v ? (v === 1 ? 'w●' : 'b●') : ''), coups: S.tour === i ? coups(S).map(c => [c.to, c.to]) : [] };
+  if (S.jeu === 'bataille') return { ...o, cases: e.tirs[i].map(v => v ? (v === 2 ? 'b✕' : 'w•') : ''), coups: S.tour === i ? coups(S).map(c => [c.to, c.to]) : [],
+    flotte: Array.from({ length: 64 }, (_, k) => e.tirs[1 - i][k] === 2 ? 2 : e.flottes[i].includes(k) ? 1 : e.tirs[1 - i][k] ? 3 : 0) };
   if (S.jeu === 'puissance4' || S.jeu === 'othello') return { ...o, cases: e.map(v => v ? (v === 1 ? 'w●' : 'b●') : ''), coups: S.tour === i ? coups(S).map(c => [c.to, c.to]) : [] };
   const cases = S.jeu === 'echecs'
     ? e.board().flat().map(p => p ? p.color + { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' }[p.type] : '')
@@ -229,7 +259,9 @@ function lancer(S) {
     S.joueurs.push({ nom: hasard(libres), av: hasard(['🦊','🦁','🐺','🦉','🐯','🐻','🐼','🐸','🤠']) });
   }
   S.tour = 0; S.fin = Date.now() + 45000;
-  if (S.jeu === 'puissance4') S.etat = Array(42).fill(0);
+  if (S.jeu === 'gomoku') S.etat = Array(121).fill(0);
+  else if (S.jeu === 'bataille') S.etat = { flottes: [flotte(), flotte()], tirs: [Array(64).fill(0), Array(64).fill(0)] };
+  else if (S.jeu === 'puissance4') S.etat = Array(42).fill(0);
   else if (S.jeu === 'othello') { S.etat = Array(64).fill(0); S.etat[27] = S.etat[36] = 2; S.etat[28] = S.etat[35] = 1; }
   else if (S.jeu === 'echecs') S.etat = new Chess();
   else if (S.jeu === 'dames') S.etat = [...Array(100).keys()].map(i => ((i / 10 | 0) + i) % 2 ? (i < 40 ? 2 : i >= 60 ? 1 : 0) : 0);
@@ -246,7 +278,7 @@ function brancher(ws, S, p) {
   });
 }
 function message(ws, m) {
-  if (m.t === 'g_join' && !ws.salle && ['echecs','dames','poker','puissance4','othello'].includes(m.jeu)) {
+  if (m.t === 'g_join' && !ws.salle && ['echecs','dames','poker','puissance4','othello','gomoku','bataille'].includes(m.jeu)) {
     const ancienne = m.code && salles.get(String(m.code).toUpperCase());
     const retour = ancienne && ancienne.jeu === m.jeu && ancienne.joueurs.find(x => !x.ws && x.pid && x.pid === m.pid);
     if (retour) { retour.ws = ws; clearTimeout(retour.absent); ws.salle = ancienne; brancher(ws, ancienne, retour); return env(ws, vue(ancienne, ancienne.joueurs.indexOf(retour))); }

@@ -19,6 +19,7 @@ h1{margin:4px;color:#f4c04e;font:1.7rem Georgia,serif}button,input,select{font:i
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), jeu = q.get('jeu') || 'echecs';
 const INFOS = { echecs: ['♞ Échecs', '#24508f', 'Matez le roi adverse. Promotion automatique en dame.'], dames: ['⚫ Dames', '#8a5a20', 'Dames 10×10 : la prise la plus longue est obligatoire.'], poker: ['♠️ Poker', '#8c1f38', 'Texas Hold’em en face à face, 10 mains, jetons fictifs.'] };
 INFOS.puissance4 = ['🔴 Puissance 4', '#1d4fa0', 'Alignez 4 jetons.']; INFOS.othello = ['⚪ Othello', '#1f6b45', 'Retournez les pions adverses.'];
+INFOS.gomoku = ['🏮 Gomoku', '#8c1f2b', 'Alignez 5 pierres.']; INFOS.bataille = ['🚢 Bataille navale', '#0d4f6e', 'Coulez la flotte.'];
 const PHRASES = ['👋 Bonjour !', '👏 Bien joué !', '😅 Oups…', '🤝 Bonne partie !'];
 const THEMES = [['Classique', 0, '#eed9b5', '#a9744f'], ['Émeraude', 200, '#e5f0d8', '#2f7d55'], ['Océan', 300, '#dbe9f6', '#2d6aa8'], ['Rubis', 500, '#f6dede', '#a3293a'], ['Nuit', 800, '#b9b4d8', '#3b2a6b'], ['Or', 1500, '#fff0bd', '#a9801a']];
 const RANGS = [['🥉', 'Bronze', 0], ['🥈', 'Argent', 100], ['🥇', 'Or', 250], ['🛡️', 'Platine', 500], ['💎', 'Diamant', 1000], ['👑', 'Légende', 2000]];
@@ -43,10 +44,22 @@ function menu() {
   el(m, 'div', `${p.avatar} ${p.nom} · ${rang(st.pts || 0)[0]} · 🪙 ${p.pieces} · ${st.g}/${st.j} victoires`).className = 'boite';
   const t = el(m, 'div'); t.className = 'tuiles';
   el(t, 'button', '🌍 Partie en ligne', () => entrer('ligne')); el(t, 'button', '👥 Jouer avec un ami', () => entrer('ami'));
-  const n = el(m, 'div'); n.className = 'icones';
-  [['🏆', 'Classement', () => classer()], ['🥇', 'Ligues', ligues], ['🛒', 'Boutique', boutique], ['🎯', 'Défis', defis], ['📊', 'Stats', stats], ['📖', 'Tutoriel', () => tuto(0)], ['🏠', 'Accueil', () => location.href = '/']]
-    .forEach(([ic, nom, f]) => { const b = el(n, 'button', nom, f), g = document.createElement('b'); g.textContent = ic; b.prepend(g); });
 }
+let aInviter;
+async function ongletAmis() {
+  const r = await social(); const x = page(); el(x, 'h1', '👥 Amis');
+  if (!r) return el(x, 'div', 'Amis indisponibles pour le moment.').className = 'boite';
+  const agir = async (action, cible) => { const n = await social(action, { cible }); if (n?.erreur) alert(n.erreur); ongletAmis(); };
+  el(x, 'div', `Mon code ami : ${r.moi}`).className = 'boite';
+  const champ = el(x, 'input'); champ.placeholder = 'Code d’un ami'; el(x, 'button', 'Ajouter', () => agir('demander', champ.value));
+  r.demandes.forEach(a => { const l = el(x, 'div', `${a.av} ${a.nom} vous demande en ami `); l.className = 'boite'; el(l, 'button', '✅', () => agir('accepter', a.id)); el(l, 'button', '❌', () => agir('refuser', a.id)); });
+  r.amis.forEach(a => { const l = el(x, 'div', `${a.enLigne ? '🟢' : '⚪'} ${a.av} ${a.nom} `); l.className = 'boite'; el(l, 'button', '🎮 Inviter', () => { aInviter = a.id; onglet(0); entrer('ami'); }); });
+}
+function plus() {
+  const x = page(); el(x, 'h1', '☰ Plus');
+  [['🥇 Ligues', ligues], ['🎯 Défis', defis], ['📊 Statistiques', stats], ['📖 Tutoriel', () => tuto(0)], ['🏠 Autres jeux', () => location.href = '/']].forEach(([t, f]) => el(el(x, 'div'), 'button', t, f));
+}
+const onglet = barreOnglets([['🎮', 'Jouer', () => menu()], ['🏆', 'Classement', () => classer()], ['👥', 'Amis', ongletAmis], ['🛒', 'Boutique', () => boutique()], ['☰', 'Plus', plus]]);
 function page(fermer) {
   const x = $('page'); x.replaceChildren(); x.hidden = !!fermer;
   if (!fermer) el(x, 'button', '✕ Retour', () => x.hidden = true);
@@ -57,6 +70,8 @@ function stats() {
   [`Parties : ${st.j}`, `Victoires : ${st.g}`, `Taux de victoire : ${st.j ? Math.round(100 * st.g / st.j) : 0} %`, `Série en cours : ${st.serie || 0}`, `Meilleure série : ${st.max || 0}`].forEach(t => el(x, 'div', t).className = 'boite');
 }
 const TUTOS = {
+  gomoku: ['Posez une pierre à tour de rôle. Le premier qui en aligne 5 gagne.'],
+  bataille: ['Touchez une case pour tirer. Si vous touchez un navire, vous rejouez. Coulez toute la flotte adverse.'],
   puissance4: ['Touchez une colonne pour y lâcher un jeton. Alignez-en 4 pour gagner.'],
   othello: ['Encadrez des pions adverses pour les retourner. Le plus de pions à la fin gagne.'],
   echecs: ['Le but : attaquer le roi adverse sans qu’il puisse s’échapper (mat).', 'La tour va en ligne droite, le fou en diagonale, la dame fait les deux.', 'Le cavalier saute en L. Le roi avance d’une case.', 'Le pion avance tout droit et prend en diagonale.', 'Touchez une pièce puis une case verte.'],
@@ -126,6 +141,7 @@ function dessiner() {
     } else {
       el(z, 'div', `👥 En attente de votre ami · code ${s.code}`).className = 'boite';
       el(z, 'button', '👥 Inviter un ami', () => choisirAmi(jeu, s.code));
+      if (aInviter) { social('inviter', { cible: aInviter, jeu, code: s.code }); aInviter = null; toast('✅ Invitation envoyée'); }
     }
     return el(z, 'button', 'Annuler', quitter);
   }
@@ -138,11 +154,11 @@ function dessiner() {
     el(z, 'div', `Vos jetons ${s.jetons[s.moi]}`).className = 'boite';
     if (s.tour === s.moi) for (const [x, t] of [['f', 'Se coucher'], ['c', s.doit ? 'Suivre ' + s.doit : 'Parole'], ['r', 'Relancer'], ['a', 'Tapis']]) el(z, 'button', t, () => jouer(x));
   } else {
-    const n = { echecs: 8, othello: 8, puissance4: 7, dames: 10 }[jeu], lignes = jeu === 'puissance4' ? 6 : n, pose = jeu === 'puissance4' || jeu === 'othello', pl = el(z, 'div'); pl.id = 'plateau'; pl.style.cssText = `--n:${n};aspect-ratio:${n}/${lignes};grid-template:repeat(${lignes},1fr)/repeat(${n},1fr)`;
+    const n = { echecs: 8, othello: 8, puissance4: 7, gomoku: 11, bataille: 8, dames: 10 }[jeu], lignes = jeu === 'puissance4' ? 6 : n, pose = !['echecs', 'dames'].includes(jeu), pl = el(z, 'div'); pl.id = 'plateau'; pl.style.cssText = `--n:${n};aspect-ratio:${n}/${lignes};grid-template:repeat(${lignes},1fr)/repeat(${n},1fr)`;
     for (let k = 0; k < n * lignes; k++) {
       const i = s.moi && !pose ? n * n - 1 - k : k, v = s.cases[i];
       const d = el(pl, 'div', '', () => {
-        if (pose) { const c = s.coups.findIndex(c => jeu === 'othello' ? c[1] === i : c[1] % 7 === i % 7); if (c >= 0) jouer(c); return; }
+        if (pose) { const c = s.coups.findIndex(c => jeu === 'puissance4' ? c[1] % 7 === i % 7 : c[1] === i); if (c >= 0) jouer(c); return; }
         const coup = s.coups.findIndex(c => c[0] === choix && c[1] === i);
         if (coup >= 0) return jouer(coup);
         choix = s.coups.some(c => c[0] === i) ? i : null; dessiner();
@@ -154,6 +170,7 @@ function dessiner() {
     }
   }
   avant = s.cases || [];
+  if (s.flotte) { el(z, 'div', '⚓ Votre flotte'); const g = el(z, 'div'); g.id = 'flotte'; s.flotte.forEach(v => el(g, 'i', ['', '🚢', '🔥', '·'][v])); }
   el(z, 'div', `${nom(s.moi)}${s.tour === s.moi ? ' · à vous (45 s)' : ''}`).className = 'boite';
   if (s.msg) el(z, 'div', s.msg).className = 'boite';
   const r = el(z, 'div'); PHRASES.forEach((t, i) => el(r, 'button', t, () => ws.send(JSON.stringify({ t: 'g_dire', i }))));

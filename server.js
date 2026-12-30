@@ -17,7 +17,7 @@ const web = http.createServer((q, r) => {
     });
     return;
   }
-  if (u.pathname === '/rangs' && ['echecs','dames','poker','puissance4','othello'].includes(u.searchParams.get('jeu')))
+  if (u.pathname === '/rangs' && ['echecs','dames','poker','puissance4','othello','gomoku','bataille'].includes(u.searchParams.get('jeu')))
     return jeux.classement(u.searchParams.get('jeu') + (u.searchParams.has('semaine') ? ':' + Math.floor((Date.now() / 864e5 + 3) / 7) : '')).then(t => r.end(JSON.stringify([...t.values()].sort((a, b) => b.points - a.points).slice(0, 200)))).catch(() => r.end('[]'));
   if (q.url === '/profil' && q.method === 'POST') {
     let corps = '';

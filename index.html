@@ -162,6 +162,19 @@ body:not(.jeu) main{height:100dvh;overflow:hidden;padding:6px}body:not(.jeu) mai
 #nav{display:grid!important;grid-template-columns:repeat(6,1fr);gap:8px;background:none;border:0;padding:0}
 #nav button{min-height:19vh;font-size:.75rem;font-weight:700;background:linear-gradient(#2a539a,#102247);border:2px solid #f4c04e;border-radius:16px;box-shadow:0 4px 0 #0008}
 #nav b,#muet{display:block;font-size:2rem}.tuile{min-height:27vh!important}
+/* accueil rangé */
+body:not(.jeu) #accueil:not([hidden]){display:flex;flex-direction:column;height:100%;gap:8px;max-width:1000px;margin:auto}
+#bandeau{padding:5px 12px}#bandeau em{width:40px;height:40px;font-size:1.4rem}
+#choix{flex:1;min-height:0;display:grid!important;grid-template-columns:2fr 1.4fr 1fr!important;gap:10px}
+#choix .tuile{min-height:0!important;margin:0}#choix .t2{font-size:1.6rem}
+#choix .t4{padding:8px;gap:5px}#choix .t4 input,#choix .t4 button{padding:5px;margin:0;font-size:.85rem}
+#nav{display:grid!important;grid-template-columns:repeat(6,1fr)!important;gap:6px;padding:6px!important;border-radius:18px;background:#06101fcc!important}
+#nav button{min-height:0!important;height:50px;margin:0;padding:2px!important;font-size:.68rem!important;border-width:1px!important;border-radius:12px;box-shadow:none!important;line-height:1.1}
+#nav b{font-size:1.25rem!important;display:block}#muet{font-size:1.1rem!important}#muet::after{content:'Son';display:block;font-size:.68rem}
+@media(orientation:portrait){#choix{grid-template-columns:1fr 1fr!important}#choix .t2{grid-column:1/-1!important}#nav{grid-template-columns:repeat(4,1fr)!important}}
+body:not(.plus) #nav{display:none!important}
+body.plus #nav{position:fixed!important;right:6px;bottom:76px;z-index:14;width:min(430px,calc(100vw - 12px));grid-template-columns:repeat(4,1fr)!important;border:2px solid #f4c04e!important}
+body.plus #rang,body.plus #ouvrir{display:none}
 </style>
 </head><body>
 <div id="charge"><div class="eventail" id="ev"></div><h1>Jeu de Belote</h1><div class="barre"></div><p id="attente">On mélange les cartes…</p></div>
@@ -610,6 +623,11 @@ onglet('🏅 Succès', pageSucces);
 onglet('📖 Tutoriel', () => tutoriel());
 onglet('🎵 Musique', ambiance);
 onglet('🎮 Autres jeux', () => location.href = '/');
+const fermerPages = () => { ['page', 'quetes', 'boutique', 'classement'].forEach(id => $(id).hidden = true); document.body.classList.remove('plus'); };
+barreOnglets([['🎮', 'Jouer', fermerPages], ['🏆', 'Classement', () => { fermerPages(); $('rang').click(); }], ['👥', 'Amis', () => { fermerPages(); pageAmis(); }],
+  ['🛒', 'Boutique', () => { fermerPages(); $('ouvrir').click(); }], ['☰', 'Plus', () => { fermerPages(); document.body.classList.add('plus'); }]]);
+$('nav').addEventListener('click', () => document.body.classList.remove('plus'));
+requestAnimationFrame(() => { const m = $('modifier'), b = document.createElement('b'); b.textContent = '✏️'; m.replaceChildren(b, 'Profil'); });
 $('nav').append($('modifier'), $('moncode'), $('muet'));
 document.querySelectorAll('#nav button:not(#muet)').forEach(b => { const [i, ...nom] = b.textContent.split(' '), gros = document.createElement('b'); gros.textContent = i; b.replaceChildren(gros, nom.join(' ')); });
 if (profil && $('code').value) connecter('code');
