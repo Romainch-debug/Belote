@@ -57,7 +57,7 @@ async function ongletAmis() {
 }
 function plus() {
   const x = page(); el(x, 'h1', '☰ Plus');
-  [['🥇 Ligues', ligues], ['🎯 Défis', defis], ['📊 Statistiques', stats], ['📖 Tutoriel', () => tuto(0)], ['🏠 Autres jeux', () => location.href = '/']].forEach(([t, f]) => el(el(x, 'div'), 'button', t, f));
+  [['🥇 Ligues', ligues], ['🎯 Défis', defis], ['📊 Statistiques', stats], ['📖 Tutoriel', () => tuto(0)], ['📧 Mon compte', fenetreCompte], ['🏠 Autres jeux', () => location.href = '/']].forEach(([t, f]) => el(el(x, 'div'), 'button', t, f));
 }
 const onglet = barreOnglets([['🎮', 'Jouer', () => menu()], ['🏆', 'Classement', () => classer()], ['👥', 'Amis', ongletAmis], ['🛒', 'Boutique', () => boutique()], ['☰', 'Plus', plus]]);
 function page(fermer) {

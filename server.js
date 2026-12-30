@@ -21,6 +21,12 @@ const web = http.createServer((q, r) => {
   }
   if (u.pathname === '/rangs' && ['echecs','dames','poker','puissance4','othello','gomoku','bataille'].includes(u.searchParams.get('jeu')))
     return jeux.classement(u.searchParams.get('jeu') + (u.searchParams.has('semaine') ? ':' + Math.floor((Date.now() / 864e5 + 3) / 7) : '')).then(t => r.end(JSON.stringify([...t.values()].sort((a, b) => b.points - a.points).slice(0, 200)))).catch(() => r.end('[]'));
+  if (q.url === '/compte' && q.method === 'POST') {
+    let corps = '';
+    q.on('data', d => { corps += d; if (corps.length > 9000) q.destroy(); });
+    q.on('end', () => compte(corps).then(x => r.end(JSON.stringify(x))).catch(() => { r.writeHead(500); r.end('{"erreur":"Erreur du serveur"}'); }));
+    return;
+  }
   if (q.url === '/profil' && q.method === 'POST') {
     let corps = '';
     q.on('data', d => { corps += d; if (corps.length > 8000) q.destroy(); });
@@ -75,10 +81,37 @@ let classement = new Map();
 const BASE = process.env.UPSTASH_REDIS_REST_URL, CLE = process.env.UPSTASH_REDIS_REST_TOKEN;
 const memoire = new Map();
 async function db(...cmd) {
-  if (!BASE) return cmd[0] === 'SET' ? memoire.set(cmd[1], cmd[2]) : memoire.get(cmd[1]);
+  if (!BASE) return cmd[0] === 'SET' ? memoire.set(cmd[1], cmd[2]) : cmd[0] === 'DEL' ? memoire.delete(cmd[1]) : memoire.get(cmd[1]);
   const r = await fetch(BASE, { method: 'POST', headers: { Authorization: 'Bearer ' + CLE }, body: JSON.stringify(cmd) });
   if (!r.ok) throw new Error('Base de données : ' + r.status);
   return (await r.json()).result;
+}
+const crypto = require('crypto'), essais = new Map();
+const hacher = (mdp, sel) => new Promise((ok, non) => crypto.scrypt(mdp, sel, 64, (e, h) => e ? non(e) : ok(h)));
+async function compte(corps) {
+  const { action, email, mdp, pid, data } = JSON.parse(corps);
+  const mail = String(email || '').trim().toLowerCase(), cle = 'compte:' + mail, secret = String(mdp || '');
+  if (!BASE && process.env.RENDER) return { erreur: 'Comptes indisponibles : la base de données n’est pas configurée.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) || mail.length > 100) return { erreur: 'Adresse e-mail invalide' };
+  if (secret.length < 8 || secret.length > 100) return { erreur: 'Mot de passe : 8 caractères minimum' };
+  const e = essais.get(mail), bloque = e && Date.now() - e.t < 900000;
+  if (bloque && e.n >= 5) return { erreur: 'Trop d’essais, réessayez dans 15 minutes' };
+  const c = JSON.parse((await db('GET', cle)) || 'null');
+  if (action === 'creer') {
+    if (c) return { erreur: 'Un compte existe déjà avec cette adresse' };
+    if (!/^[\w-]{10,60}$/.test(pid)) return { erreur: 'Profil introuvable' };
+    const sel = crypto.randomBytes(16).toString('hex');
+    await db('SET', 'profil:' + pid, JSON.stringify(data));
+    await db('SET', cle, JSON.stringify({ sel, hash: (await hacher(secret, sel)).toString('hex'), pid }));
+    return { email: mail };
+  }
+  if (!c || !crypto.timingSafeEqual(await hacher(secret, c.sel), Buffer.from(c.hash, 'hex'))) {
+    essais.set(mail, { n: bloque ? e.n + 1 : 1, t: Date.now() });
+    return { erreur: 'E-mail ou mot de passe incorrect' };
+  }
+  essais.delete(mail);
+  if (action === 'supprimer') { await db('DEL', cle); return {}; }
+  return { email: mail, data: JSON.parse((await db('GET', 'profil:' + c.pid)) || 'null') || { pid: c.pid } };
 }
 let charge = false;
 const charger = () => db('GET', 'classement').then(v => { if (v) classement = new Map(JSON.parse(v)); charge = true; })

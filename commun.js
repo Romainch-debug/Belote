@@ -141,3 +141,68 @@ body.jeu,body:has(#menu:empty){padding-bottom:8px}`;
   document.head.append(css); document.body.append(barre); choisir(0);
   return choisir;
 };
+
+/* ===== Compte facultatif : e-mail et mot de passe ===== */
+(() => {
+  const appel = (url, corps) => fetch(url, { method: 'POST', body: JSON.stringify(corps) }).then(r => r.json());
+  const lire = () => { try { return JSON.parse(localStorage.profil); } catch { return null; } };
+  const avant = localStorage.profil;
+  const envoyer = async () => {
+    const texte = localStorage.profil, p = lire();
+    if (!localStorage.compte || !p || texte === localStorage.synchro) return;
+    await appel('/profil', { pid: p.pid, data: p }); localStorage.synchro = texte;
+  };
+  // Au chargement : reprendre la version du serveur si cet appareil n'a rien de plus récent
+  (async () => {
+    const p = lire(); if (!localStorage.compte || !p) return;
+    const distant = await appel('/profil', { pid: p.pid });
+    if (distant && avant === localStorage.synchro && JSON.stringify(distant) !== avant) {
+      localStorage.profil = localStorage.synchro = JSON.stringify(distant); location.reload();
+    } else await envoyer();
+  })().catch(() => {});
+  setInterval(() => envoyer().catch(() => {}), 4000);
+
+  window.fenetreCompte = () => {
+    const f = document.createElement('div');
+    f.style.cssText = 'position:fixed;inset:0;z-index:60;background:#081020f5;color:#fff;overflow:auto;padding:20px;font:600 1rem system-ui;text-align:center';
+    const ajout = (type, texte, clic) => {
+      const e = document.createElement(type); e.textContent = texte || ''; if (clic) e.onclick = clic;
+      e.style.cssText = 'display:block;width:min(100%,340px);margin:8px auto;box-sizing:border-box;font:inherit;' + (type === 'button' ? 'padding:12px;border:0;border-radius:12px;background:#f4c04e;color:#0b1830' : type === 'input' ? 'padding:12px;border-radius:12px;border:2px solid #f4c04e;background:#fff;color:#000' : '');
+      f.append(e); return e;
+    };
+    ajout('h2', '📧 Mon compte');
+    if (localStorage.compte) {
+      ajout('p', 'Connecté : ' + localStorage.compte);
+      ajout('button', 'Se déconnecter', async () => { try { await envoyer(); } catch { return alert('Serveur indisponible, réessayez.'); } ['profil', 'compte', 'synchro'].forEach(k => localStorage.removeItem(k)); location.href = '/'; });
+    } else ajout('p', 'Facultatif : pour retrouver votre compte sur un autre appareil.');
+    const mail = ajout('input'), mdp = ajout('input'), msg = ajout('p');
+    mail.type = 'email'; mail.placeholder = 'Adresse e-mail'; mail.autocomplete = 'email';
+    mdp.type = 'password'; mdp.placeholder = 'Mot de passe (8 caractères minimum)';
+    const agir = async action => {
+      msg.textContent = 'Patientez…';
+      try {
+        const p = lire();
+        const r = await appel('/compte', { action, email: mail.value, mdp: mdp.value, pid: p?.pid, data: p });
+        if (r.erreur) { msg.textContent = r.erreur; return; }
+        if (action === 'supprimer') { delete localStorage.compte; msg.textContent = 'Compte supprimé.'; return; }
+        localStorage.compte = r.email;
+        if (r.data) localStorage.profil = JSON.stringify(r.data);
+        localStorage.synchro = localStorage.profil; location.reload();
+      } catch { msg.textContent = 'Serveur indisponible, réessayez.'; }
+    };
+    if (localStorage.compte) ajout('button', 'Supprimer mon compte (remplir les deux champs)', () => agir('supprimer'));
+    else {
+      if (lire()) ajout('button', 'Créer mon compte', () => agir('creer'));
+      ajout('button', 'Me connecter', () => agir('connexion'));
+    }
+    ajout('button', 'Fermer', () => f.remove());
+    document.body.append(f);
+  };
+  const bouton = () => {
+    if (lire()) return;
+    const b = document.createElement('button'); b.textContent = '📧 Déjà un compte ?'; b.onclick = window.fenetreCompte;
+    b.style.cssText = 'position:fixed;top:8px;right:8px;z-index:50;padding:8px 12px;border:0;border-radius:12px;background:#f4c04e;color:#0b1830;font:700 .85rem system-ui';
+    document.body.append(b);
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', bouton) : bouton();
+})();

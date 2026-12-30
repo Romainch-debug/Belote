@@ -186,11 +186,11 @@ body.plus #rang,body.plus #ouvrir{display:none}
 <div id="avatars"></div>
 <input id="nom" placeholder="Votre pseudo" maxlength="16">
 <button id="valider">Enregistrer mon profil</button>
-<input id="recup" placeholder="Déjà un compte ? Collez votre code"><button id="restaurer">Retrouver mon compte</button>
+
 </section>
 <section id="accueil" hidden>
 <header id="bandeau"><em id="bav"></em><div><b id="bnom"></b><small id="bniv"></small><progress id="bxp" max="200"></progress></div><strong id="bor"></strong></header>
-<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="rang">🏆 Classement</button> <button id="defis">🎯 Défis du jour</button> <button id="moncode">🔑 Mon code</button> <button id="muet">🔊</button> <button id="modifier">Modifier mon profil</button></div>
+<div class="panneau" id="fiche"><div id="monavatar"></div><h2 id="monnom"></h2><p id="stats"></p><p id="solde"></p><button id="ouvrir">🛒 Boutique</button> <button id="rang">🏆 Classement</button> <button id="defis">🎯 Défis du jour</button> <button id="compte">📧 Compte</button> <button id="muet">🔊</button> <button id="modifier">Modifier mon profil</button></div>
 <div id="choix">
 <button class="tuile t2" data-mode="quick" data-s="♥">🌍 Partie en ligne<small>Trouver des joueurs</small></button>
 <button class="tuile t3" data-mode="create" data-s="♦">👥 Jouer avec un ami<small>Table privée avec un lien</small></button>
@@ -449,14 +449,7 @@ $('defis').onclick = () => {
   $('quetes').hidden = false;
 };
 $('qfermer').onclick = () => $('quetes').hidden = true;
-$('moncode').onclick = () => prompt('Gardez ce code secret : il permet de retrouver votre compte sur un autre appareil.', profil.pid);
-$('restaurer').onclick = async () => {
-  try {
-    const p = await api({ pid: $('recup').value.trim() });
-    if (!p) return annoncer('Code inconnu');
-    profil = p; completer(); choisi = profil.avatar; sauver(); montrer(true);
-  } catch { annoncer('Serveur indisponible'); }
-};
+$('compte').onclick = () => fenetreCompte();
 $('muet').onclick = () => { muet = !muet; $('muet').textContent = muet ? '🔇' : '🔊'; };
 $('retour').onclick = () => $('classement').hidden = true;
 const REGIONS = ['Auvergne-Rhône-Alpes','Bourgogne-Franche-Comté','Bretagne','Centre-Val de Loire','Corse','Grand Est','Hauts-de-France','Île-de-France','Normandie','Nouvelle-Aquitaine','Occitanie','Pays de la Loire','Provence-Alpes-Côte d’Azur','Outre-mer','Hors de France'];
@@ -628,7 +621,7 @@ barreOnglets([['🎮', 'Jouer', fermerPages], ['🏆', 'Classement', () => { fer
   ['🛒', 'Boutique', () => { fermerPages(); $('ouvrir').click(); }], ['☰', 'Plus', () => { fermerPages(); document.body.classList.add('plus'); }]]);
 $('nav').addEventListener('click', () => document.body.classList.remove('plus'));
 requestAnimationFrame(() => { const m = $('modifier'), b = document.createElement('b'); b.textContent = '✏️'; m.replaceChildren(b, 'Profil'); });
-$('nav').append($('modifier'), $('moncode'), $('muet'));
+$('nav').append($('modifier'), $('compte'), $('muet'));
 document.querySelectorAll('#nav button:not(#muet)').forEach(b => { const [i, ...nom] = b.textContent.split(' '), gros = document.createElement('b'); gros.textContent = i; b.replaceChildren(gros, nom.join(' ')); });
 if (profil && $('code').value) connecter('code');
 if (profil) { actualiser(); if (!profil.tuto) { profil.tuto = true; sauver(); tutoriel(); } }
