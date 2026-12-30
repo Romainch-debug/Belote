@@ -6,6 +6,8 @@ const social = require('./social')((...c) => db(...c));
 const web = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x');
   if (u.pathname === '/commun.js') { r.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }); return r.end(fs.readFileSync(path.join(__dirname, 'commun.js'))); }
+  if (u.pathname === '/robots.txt') { r.writeHead(200, { 'Content-Type': 'text/plain' }); return r.end('User-agent: *\nAllow: /\n'); }
+  if (u.pathname === '/apercu.png') { r.writeHead(200, { 'Content-Type': 'image/png' }); return r.end(fs.readFileSync(path.join(__dirname, 'apercu.png'))); }
   if (u.pathname === '/manifest.json') { r.writeHead(200, { 'Content-Type': 'application/manifest+json' }); return r.end(JSON.stringify({ name: 'Le Salon des Jeux', short_name: 'Salon', start_url: '/', display: 'standalone', background_color: '#081020', theme_color: '#081020', icons: [{ src: '/icone.svg', sizes: 'any', type: 'image/svg+xml' }] })); }
   if (u.pathname === '/icone.svg') { r.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return r.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#081020"/><text x="50" y="72" font-size="64" text-anchor="middle" fill="#f4c04e">♠</text></svg>'); }
   if (u.pathname === '/social' && q.method === 'POST') {
