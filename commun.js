@@ -28,3 +28,67 @@
   veille(); setInterval(veille, 4000);
 })();
 document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="/manifest.json">');
+
+/* ===== Décors : un univers par jeu ===== */
+(() => {
+  const UNIVERS = {
+    poker: ['🎰', 'Casino Royal · les jetons sont sur la table', ['♠','♥','♦','♣','🪙']],
+    echecs: ['🏰', 'La salle du trône · protégez votre roi', ['✨','♞','♜','✨','♛']],
+    dames: ['☕', 'Le café du coin · à vous de prendre', ['🍂','☕','🍂','🥐']],
+    puissance4: ['🕹️', 'Arcade 1985 · insérez un jeton', ['🔴','🟡','⭐','👾']],
+    othello: ['🎋', 'Le jardin zen · tout peut se retourner', ['🍃','🌸','🍃','🎋']],
+    belote: ['🥖', 'Le bistrot · belote et rebelote', ['♠','♥','♦','♣','🥖']]
+  };
+  const lancer = () => {
+    const jeu = location.pathname === '/jeux' ? new URLSearchParams(location.search).get('jeu') || 'poker' : document.getElementById('bsolde') ? 'belote' : null;
+    const u = UNIVERS[jeu];
+    if (!u) return;
+    document.body.classList.add('d-' + jeu);
+    const css = document.createElement('style');
+    css.textContent = `
+.flotte{position:fixed;top:-40px;pointer-events:none;z-index:-1;opacity:.35;animation:flotte linear infinite;color:#f4c04e}
+@keyframes flotte{to{transform:translateY(110vh) rotate(360deg)}}
+.d-belote .flotte{z-index:1;opacity:.1}
+.banniere{margin:6px auto;max-width:460px;padding:14px;border-radius:22px;background:#0008;border:2px solid var(--a);box-shadow:0 0 22px var(--a),inset 0 0 30px #000a;font:italic 1rem Georgia}
+.banniere b{display:block;font-size:4rem;animation:respire 3s ease-in-out infinite}
+@keyframes respire{50%{transform:scale(1.15) rotate(4deg)}}
+.banniere:has(+#menu:empty){display:none}
+body[class*="d-"]:not(.d-belote){background-attachment:fixed}
+.d-poker{--a:#ff2e88;background:radial-gradient(ellipse at 50% 45%,#12804a 0 30%,#075230 55%,#4a2108 57%,#1c0b02 61%,#14021f 63%,#05010a)}
+.d-echecs{--a:#ff9d2e;background:radial-gradient(circle at 0 30%,#ff8a1f55,transparent 35%),radial-gradient(circle at 100% 30%,#ff8a1f55,transparent 35%),repeating-linear-gradient(0deg,#0006 0 3px,transparent 3px 46px),repeating-linear-gradient(90deg,#0004 0 3px,transparent 3px 90px),#2b2a36}
+.d-dames{--a:#e0a458;background:radial-gradient(circle at 50% 20%,#ffd28a44,transparent 55%),repeating-linear-gradient(90deg,#0005 0 2px,transparent 2px 64px),repeating-linear-gradient(88deg,#5a3018 0 9px,#6b3b1f 9px 17px,#4d2813 17px 23px)}
+.d-puissance4{--a:#00e5ff;background:linear-gradient(transparent 60%,#ff2bd655),repeating-linear-gradient(0deg,#00e5ff22 0 1px,transparent 1px 34px),repeating-linear-gradient(90deg,#00e5ff22 0 1px,transparent 1px 34px),#0b0424}
+.d-othello{--a:#9fe870;background:repeating-radial-gradient(circle at 15% 85%,#ffffff12 0 3px,transparent 3px 20px),linear-gradient(160deg,#2f5d46,#0f2a20)}
+body[class*="d-"]:not(.d-belote) h1{color:#fff;text-shadow:0 0 8px var(--a),0 0 22px var(--a)}
+body[class*="d-"]:not(.d-belote) .boite{border-color:var(--a);background:#000a}
+.d-poker .c{width:58px;height:84px;font-weight:700;background:linear-gradient(145deg,#fff,#e6e0d0);border:1px solid #b9a46a}
+.d-poker .c.dos{background:repeating-linear-gradient(45deg,#8d1230 0 5px,#c9a13b 5px 7px);border:3px solid #fff}
+.d-echecs #plateau{border:12px ridge #8a5a2b;box-shadow:0 14px 40px #000,0 0 30px #ff9d2e66}
+.d-echecs.classique #plateau{--c1:#e8cfa0;--c2:#7a4a26}
+.d-dames #plateau{border:12px ridge #5a2f14;box-shadow:0 14px 40px #000}
+.d-othello #plateau{border:12px ridge #3b2a18;box-shadow:0 14px 40px #000}
+.d-othello.classique #plateau{--c1:#1f8a52;--c2:#1c7d4a}.d-othello #plateau div{box-shadow:inset 0 0 0 1px #0006}
+.d-puissance4 #plateau{border:10px solid #1246c9;border-radius:18px;background:#1246c9;box-shadow:0 0 35px #00e5ff}
+.d-puissance4 #plateau div{background:radial-gradient(circle,#0b0424 0 62%,#0a2a80 64% 68%,#1a55e0 70%);overflow:visible}
+:is(.d-dames,.d-othello,.d-puissance4) #plateau span{width:80%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:0;box-shadow:0 4px 0 #0007,inset 0 0 0 3px #0003,inset 0 0 0 7px #fff2}
+:is(.d-dames,.d-othello) #plateau span.w{background:radial-gradient(circle at 35% 30%,#fff,#cfc6b4)}
+:is(.d-dames,.d-othello) #plateau span.b{background:radial-gradient(circle at 35% 30%,#666,#0b0b0b)}
+.d-puissance4 #plateau span.w{background:radial-gradient(circle at 35% 30%,#fff6a8,#f2b700)}
+.d-puissance4 #plateau span.b{background:radial-gradient(circle at 35% 30%,#ff8a8a,#c40f1f)}
+#plateau span[data-dame]::after{content:'♛';font-size:calc(min(96vw,74dvh)/var(--n)*.5);color:#d99a00;text-shadow:0 1px 2px #000}
+#plateau div.cible::before{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:#3df0a0;box-shadow:0 0 10px #3df0a0}#plateau div{position:relative}`;
+    document.head.append(css);
+    for (let i = 0; i < 16; i++) {
+      const f = document.createElement('span');
+      f.className = 'flotte'; f.textContent = u[2][i % u[2].length]; f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = `left:${Math.random() * 96}%;font-size:${14 + Math.random() * 22}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:-${Math.random() * 20}s`;
+      document.body.append(f);
+    }
+    const menu = document.getElementById('menu');
+    if (jeu !== 'belote' && menu) {
+      const b = document.createElement('div'), e = document.createElement('b');
+      b.className = 'banniere'; e.textContent = u[0]; b.append(e, u[1]); menu.before(b);
+    }
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', lancer) : lancer();
+})();

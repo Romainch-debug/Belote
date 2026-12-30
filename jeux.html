@@ -33,9 +33,9 @@ if (p.bonusJour !== aujourdhui) {
   setTimeout(() => toast(`🎁 Bonus du jour ${p.suite} : +${bonus} 🪙`), 800);
 }
 function toast(t) { const e = document.createElement('div'); e.textContent = t; e.className = 'boite'; e.style.cssText = 'position:fixed;top:8px;left:8px;right:8px;z-index:30;background:#101f3f'; document.body.append(e); setTimeout(() => e.remove(), 3000); }
-let modeCourant, chrono, ws, choix = null, etat, compte = false, amis = [];
+let avant = [], modeCourant, chrono, ws, choix = null, etat, compte = false, amis = [];
 const el = (parent, type, texte = '', clic) => { const e = document.createElement(type); e.textContent = texte; if (clic) e.onclick = clic; parent.append(e); return e; };
-function habiller() { const t = THEMES.find(x => x[0] === st.theme); document.body.style.cssText = `--f:${INFOS[jeu][1]};--c1:${t[2]};--c2:${t[3]}`; }
+function habiller() { const t = THEMES.find(x => x[0] === st.theme); document.body.style.cssText = `--f:${INFOS[jeu][1]};--c1:${t[2]};--c2:${t[3]}`; document.body.classList.toggle('classique', t[0] === 'Classique'); }
 if (jeu === 'puissance4') document.head.insertAdjacentHTML('beforeend', '<style>#plateau .w{color:#ffd21f}#plateau .b{color:#e02b2b}</style>');
 $('titre').textContent = INFOS[jeu][0]; habiller();
 function menu() {
@@ -148,9 +148,12 @@ function dessiner() {
         choix = s.coups.some(c => c[0] === i) ? i : null; dessiner();
       });
       d.className = [((i / n | 0) + i % n) % 2 ? 's' : '', choix === i || s.dernier?.includes(i) ? 'choix' : '', s.coups.some(c => (jeu === 'othello' || c[0] === choix) && c[1] === i) ? 'cible' : ''].join(' ');
-      if (v) { const piece = el(d, 'span', v.slice(1)); piece.className = v[0]; if (s.dernier?.[1] === i) piece.animate([{ scale: 1.6 }, { scale: 1 }], 220); }
+      if (v) { const piece = el(d, 'span', v.slice(1)); piece.className = v[0]; if (jeu === 'dames' && v.slice(1) !== '●') piece.dataset.dame = 1;
+        if (jeu === 'othello' && avant[i] && avant[i] !== v) piece.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], 500);
+        else if (s.dernier?.[1] === i && avant[i] !== v) piece.animate(jeu === 'puissance4' ? [{ transform: `translateY(-${(i / 7 | 0) * 110 + 110}%)` }, { transform: 'none' }] : [{ scale: 1.6 }, { scale: 1 }], jeu === 'puissance4' ? 450 : 220); }
     }
   }
+  avant = s.cases || [];
   el(z, 'div', `${nom(s.moi)}${s.tour === s.moi ? ' · à vous (45 s)' : ''}`).className = 'boite';
   if (s.msg) el(z, 'div', s.msg).className = 'boite';
   const r = el(z, 'div'); PHRASES.forEach((t, i) => el(r, 'button', t, () => ws.send(JSON.stringify({ t: 'g_dire', i }))));
